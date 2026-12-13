@@ -1,0 +1,1415 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  ArrowLeft,
+  Plus,
+  Minus,
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  Maximize,
+  RotateCcw,
+  SkipForward,
+  Download,
+  Share2,
+  X,
+  Check,
+  LoaderCircle,
+  ShieldCheck,
+  AudioLines,
+  Sparkles,
+  Settings2,
+  ChevronDown,
+} from "lucide-react";
+import gsap from "gsap";
+import {
+  emptyStudent,
+  example,
+  validate,
+  rate,
+  formatRate,
+  personality,
+  achievements,
+  type Student,
+} from "./data";
+import { Director, scenesFor } from "./director";
+import { SoundPlayer, soundtrack } from "./audio";
+import {
+  cardBlob,
+  download,
+  formats,
+  renderVideo,
+  type ExportFormat,
+} from "./export";
+const cx = (...s: (string | false | undefined)[]) =>
+  s.filter(Boolean).join(" ");
+const IconArrow = () => <ArrowUpRight size={21} />;
+function Brand({ onHome }: { onHome?: () => void }) {
+  return (
+    <a
+      className="brand"
+      href="#"
+      onClick={(e) => {
+        if (onHome) {
+          e.preventDefault();
+          onHome();
+        }
+      }}
+      aria-label="Kurt's Wrapped home"
+    >
+      <span className="brand-symbol">
+        k<span>✳</span>
+      </span>
+      <span>
+        KURT’S
+        <br />
+        <b>WRAPPED ’26</b>
+      </span>
+    </a>
+  );
+}
+function HeroArt({ reduced }: { reduced: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current!;
+    const d = new Director(
+      c,
+      { ...emptyStudent, name: "DEMO" },
+      false,
+      reduced,
+    );
+    let raf = 0;
+    const start = performance.now();
+    const draw = () => {
+      const t = reduced ? 3 : (performance.now() - start) / 1000;
+      c.width = 720;
+      c.height = 800;
+      const ctx = d.ctx;
+      ctx.save();
+      ctx.scale(720 / 540, 800 / 960);
+      d.background(t, "personality");
+      ctx.restore();
+      ctx.save();
+      ctx.scale(720 / 540, 800 / 650);
+      d.mesh(t, 315, 1.25);
+      ctx.restore();
+      if (!reduced) raf = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => {
+      cancelAnimationFrame(raf);
+      d.dispose();
+    };
+  }, [reduced]);
+  return (
+    <div
+      className="hero-art"
+      onPointerMove={(e) => {
+        if (reduced) return;
+        const box = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty(
+          "--light-x",
+          `${((e.clientX - box.left) / box.width) * 100}%`,
+        );
+        e.currentTarget.style.setProperty(
+          "--light-y",
+          `${((e.clientY - box.top) / box.height) * 100}%`,
+        );
+      }}
+      aria-label="A rotating chrome mathematical knot inside a purple light field"
+    >
+      <div className="art-grid" />
+      <div className="art-top">
+        <span>THE YEAR, RE-CALCULATED.</span>
+        <ArrowUpRight size={24} />
+      </div>
+      <span className="year-outline">2026</span>
+      <canvas ref={ref} width="720" height="800" />
+      <span className="orbit-label label-a">x² + memories</span>
+      <span className="orbit-label label-b">SANITY ≈ 0</span>
+      <div className="art-stamp">
+        <span>YOUR YEAR.</span>
+        <strong>UNFILTERED.</strong>
+        <span>↗ MADE TO BE REPLAYED</span>
+      </div>
+      <div className="art-bottom">
+        <span>40 TESTS</span>
+        <span>∞ PLOT TWISTS</span>
+        <span>01—08</span>
+      </div>
+    </div>
+  );
+}
+function Home({
+  onCreate,
+  onExample,
+  reduced,
+  setReduced,
+}: {
+  onCreate: () => void;
+  onExample: () => void;
+  reduced: boolean;
+  setReduced: (v: boolean) => void;
+}) {
+  return (
+    <>
+      <header>
+        <Brand />
+        <div className="nav-right">
+          <span className="edition">THE UNOFFICIAL YEARBOOK</span>
+          <button className="text-button" onClick={onCreate}>
+            Make yours <IconArrow />
+          </button>
+        </div>
+      </header>
+      <main>
+        <section className="hero">
+          <div className="hero-copy">
+            <div className="eyebrow">
+              <span className="live-dot" /> THE 2026 RECAP HAS ENTERED THE CHAT.
+            </div>
+            <h1>
+              YOU DID
+              <br />
+              THE{" "}
+              <span className="math-word">
+                MATHS.
+                <svg viewBox="0 0 500 30" aria-hidden="true">
+                  <path d="M4 24Q220 0 495 13" />
+                </svg>
+              </span>
+              <br />
+              <span className="muted-title">
+                WE KEPT
+                <br />
+                THE RECEIPTS.
+              </span>
+            </h1>
+            <p className="hero-tag">40 tests. 52 weeks. Questionable sanity.</p>
+            <p className="hero-description">
+              The passes. The plot twists. The detentions.
+              <br />
+              Your maths year, turned into a film that goes hard.
+            </p>
+            <div className="hero-actions">
+              <button className="primary" onClick={onCreate}>
+                Make my Wrapped <ArrowUpRight size={22} />
+              </button>
+              <button className="outline" onClick={onExample}>
+                <Play size={15} fill="currentColor" /> Watch an example
+              </button>
+            </div>
+            <div className="privacy-line">
+              <ShieldCheck size={15} />
+              <span>No account. No uploads. Just your lore.</span>
+            </div>
+          </div>
+          <HeroArt reduced={reduced} />
+          <div className="hero-serial">
+            KW—2026
+            <br />
+            AN UNOFFICIAL ORIGINAL
+          </div>
+        </section>
+        <div className="ticker" aria-hidden="true">
+          <span>THE MATHS WAS PERSONAL</span>
+          <b>✳</b>
+          <span>SO IS YOUR WRAPPED</span>
+          <b>✳</b>
+          <span>40 TESTS. INFINITE LORE.</span>
+          <b>✳</b>
+          <span>THE MATHS WAS PERSONAL</span>
+          <b>✳</b>
+        </div>
+        <section className="how">
+          <div>
+            <span className="eyebrow">A YEAR OF WORKING. ONE BIG REVEAL.</span>
+            <h2>
+              Your stats.
+              <br />
+              <em>Main character energy.</em>
+            </h2>
+          </div>
+          <div className="how-list">
+            <article>
+              <span>01</span>
+              <div>
+                <h3>Drop your numbers.</h3>
+                <p>
+                  Passes and detentions. Add a few memories if you’re feeling
+                  it.
+                </p>
+              </div>
+            </article>
+            <article>
+              <span>02</span>
+              <div>
+                <h3>Let the year play out.</h3>
+                <p>
+                  A full-length vertical film. Original beats, 3D motion and a
+                  plot twist.
+                </p>
+              </div>
+            </article>
+            <article>
+              <span>03</span>
+              <div>
+                <h3>Keep the receipts.</h3>
+                <p>
+                  Save your video and share card. Your data never leaves your
+                  device.
+                </p>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section className="closing">
+          <span>THE ANSWER ISN’T ALWAYS 42.</span>
+          <button onClick={onCreate}>
+            Find out what yours is. <ArrowUpRight />
+          </button>
+        </section>
+      </main>
+      <Footer reduced={reduced} setReduced={setReduced} />
+    </>
+  );
+}
+function Footer({
+  reduced,
+  setReduced,
+}: {
+  reduced: boolean;
+  setReduced: (v: boolean) => void;
+}) {
+  return (
+    <footer>
+      <div>
+        <strong>KURT’S WRAPPED 2026</strong>
+        <p>
+          Unofficial, student-made entertainment. Unaffiliated with Kurt’s
+          Mathematics Centre.
+        </p>
+      </div>
+      <div className="footer-controls">
+        <button onClick={() => setReduced(!reduced)} aria-pressed={reduced}>
+          {reduced ? "Reduced motion on" : "Reduce motion"}
+        </button>
+        <a
+          href="https://github.com/hellven73/kurts-wrapped"
+          target="_blank"
+          rel="noreferrer"
+        >
+          View source ↗
+        </a>
+      </div>
+    </footer>
+  );
+}
+function NumberField({
+  label,
+  value,
+  onChange,
+  max,
+  hint,
+}: {
+  label: string;
+  value: number;
+  onChange: (n: number) => void;
+  max: number;
+  hint?: string;
+}) {
+  return (
+    <label className="number-field">
+      <span>{label}</span>
+      <div className="number-control">
+        <button
+          type="button"
+          aria-label={`Decrease ${label}`}
+          onClick={() => onChange(Math.max(0, value - 1))}
+          disabled={value <= 0}
+        >
+          <Minus size={18} />
+        </button>
+        <input
+          aria-label={label}
+          type="number"
+          min="0"
+          max={max}
+          step="1"
+          required
+          value={Number.isNaN(value) ? "" : value}
+          onChange={(e) =>
+            onChange(e.target.value === "" ? NaN : Number(e.target.value))
+          }
+        />
+        <button
+          type="button"
+          aria-label={`Increase ${label}`}
+          onClick={() =>
+            onChange(Math.min(max, (Number.isNaN(value) ? 0 : value) + 1))
+          }
+          disabled={value >= max}
+        >
+          <Plus size={18} />
+        </button>
+      </div>
+      {hint && <small>{hint}</small>}
+    </label>
+  );
+}
+function Entry({
+  value,
+  setValue,
+  onClose,
+  onStart,
+}: {
+  value: Student;
+  setValue: (s: Student) => void;
+  onClose: () => void;
+  onStart: (s: Student) => void;
+}) {
+  const [step, setStep] = useState(0);
+  const [errors, setErrors] = useState<string[]>([]);
+  const formRef = useRef<HTMLDivElement>(null);
+  const set = <K extends keyof Student>(key: K, v: Student[K]) =>
+    setValue({ ...value, [key]: v });
+  const proceed = (e: FormEvent) => {
+    e.preventDefault();
+    const issues = validate(
+      step
+        ? value
+        : {
+            ...emptyStudent,
+            name: value.name,
+            passed: value.passed,
+            attempted: value.attempted,
+            detentions: value.detentions,
+          },
+    );
+    setErrors(issues);
+    if (issues.length) return;
+    if (!step) setStep(1);
+    else onStart({ ...value, name: value.name.trim() });
+  };
+  useEffect(() => {
+    if (
+      formRef.current &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      gsap.fromTo(
+        formRef.current,
+        { y: 22, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" },
+      );
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [step]);
+  return (
+    <>
+      <header>
+        <Brand onHome={onClose} />
+        <button className="text-button" onClick={onClose}>
+          <X size={19} /> Close
+        </button>
+      </header>
+      <main className="entry-page">
+        <aside className="entry-aside">
+          <div className="eyebrow">YOUR 2026, IN NUMBERS.</div>
+          <h1>{step ? "ADD THE\nLORE." : "FIRST, THE\nRECEIPTS."}</h1>
+          <p>
+            {step
+              ? "Big wins. Impossible topics. Inside jokes. The details that made it your year."
+              : "No login, no judgement. Just the numbers you actually know."}
+          </p>
+          <div className="entry-step">
+            <span className={cx("step-circle", step === 0 && "active")}>
+              01
+            </span>
+            <span className="step-line" />
+            <span className={cx("step-circle", step === 1 && "active")}>
+              02
+            </span>
+          </div>
+          <div className="entry-note">
+            <ShieldCheck size={21} />
+            <p>
+              Stored only in this tab.
+              <br />
+              Nothing is uploaded or added to a public leaderboard.
+            </p>
+          </div>
+        </aside>
+        <div className="entry-form" ref={formRef}>
+          <div className="form-heading">
+            <span>0{step + 1} / 02</span>
+            <span>{step ? "THE OPTIONAL EXTRAS" : "THE ESSENTIALS"}</span>
+          </div>
+          <form onSubmit={proceed} noValidate>
+            <div
+              role="alert"
+              className={errors.length ? "error-box" : "sr-only"}
+            >
+              {errors.map((x) => (
+                <p key={x}>{x}</p>
+              ))}
+            </div>
+            {!step ? (
+              <>
+                <label className="text-field">
+                  <span>What should we call you?</span>
+                  <input
+                    autoComplete="off"
+                    maxLength={32}
+                    required
+                    value={value.name}
+                    onChange={(e) => set("name", e.target.value)}
+                    placeholder="Name or nickname"
+                  />
+                  <small>The name in lights. Keep it you.</small>
+                </label>
+                <div className="number-grid">
+                  <NumberField
+                    label="Tests passed"
+                    value={value.passed}
+                    max={value.attempted}
+                    onChange={(v) => set("passed", v)}
+                    hint="Out of your attempted tests."
+                  />
+                  <NumberField
+                    label="Total detentions"
+                    value={value.detentions}
+                    max={99999}
+                    onChange={(v) => set("detentions", v)}
+                    hint="Separate from your test results."
+                  />
+                </div>
+                <details className="attempts">
+                  <summary>
+                    Didn’t attempt all 40 tests? <ChevronDown size={16} />
+                  </summary>
+                  <NumberField
+                    label="Tests attempted"
+                    value={value.attempted}
+                    max={40}
+                    onChange={(v) => set("attempted", v)}
+                    hint="All 40 are assumed attempted unless you change this."
+                  />
+                </details>
+                <div className="live-maths">
+                  <span>THE MATHS SO FAR</span>
+                  <div>
+                    <strong>
+                      {Number.isFinite(rate(value)) &&
+                      value.passed <= value.attempted
+                        ? formatRate(value)
+                        : "—"}
+                    </strong>
+                    <span>pass rate</span>
+                    <strong>
+                      {Math.max(0, value.attempted - value.passed) || 0}
+                    </strong>
+                    <span>not passed</span>
+                  </div>
+                </div>
+                <button className="primary wide" type="submit">
+                  Next: add your lore <ArrowRight size={19} />
+                </button>
+                <p className="form-footnote">
+                  Next step is optional. You can skip straight to your film.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="optional-heading">
+                  <h2>Make it personal.</h2>
+                  <p>
+                    Every field is optional. Blank answers won’t appear in your
+                    film.
+                  </p>
+                </div>
+                <div className="optional-grid">
+                  {(["passStreak", "failStreak"] as const).map((key, i) => (
+                    <label className="text-field" key={key}>
+                      <span>Longest {i ? "failing" : "passing"} streak</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max={i ? value.attempted - value.passed : value.passed}
+                        step="1"
+                        placeholder="Leave blank if unknown"
+                        value={value[key] ?? ""}
+                        onChange={(e) =>
+                          set(
+                            key,
+                            e.target.value === ""
+                              ? undefined
+                              : Number(e.target.value),
+                          )
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
+                {(
+                  [
+                    [
+                      "teacher",
+                      "Favourite teacher",
+                      "The one who made it make sense",
+                    ],
+                    ["topic", "Hardest maths topic", "Your final boss topic"],
+                    [
+                      "achievement",
+                      "Biggest academic achievement",
+                      "A win is a win",
+                    ],
+                    ["funny", "Funniest moment", "A core memory"],
+                    ["message", "Personal message", "A note to future you"],
+                  ] as const
+                ).map(([key, label, placeholder]) => (
+                  <label className="text-field optional-field" key={key}>
+                    <span>{label}</span>
+                    <input
+                      value={value[key]}
+                      maxLength={100}
+                      placeholder={placeholder}
+                      onChange={(e) => set(key, e.target.value)}
+                    />
+                  </label>
+                ))}
+                <div className="custom-heading">
+                  <span>YOUR OWN STATS</span>
+                  <span>{value.custom.length} / 4</span>
+                </div>
+                {value.custom.map((stat, i) => (
+                  <div className="custom-row" key={i}>
+                    <input
+                      aria-label={`Custom stat ${i + 1} label`}
+                      value={stat.label}
+                      maxLength={32}
+                      placeholder="Label"
+                      onChange={(e) =>
+                        set(
+                          "custom",
+                          value.custom.map((x, j) =>
+                            j === i ? { ...x, label: e.target.value } : x,
+                          ),
+                        )
+                      }
+                    />
+                    <input
+                      aria-label={`Custom stat ${i + 1} value`}
+                      value={stat.value}
+                      maxLength={60}
+                      placeholder="Value"
+                      onChange={(e) =>
+                        set(
+                          "custom",
+                          value.custom.map((x, j) =>
+                            j === i ? { ...x, value: e.target.value } : x,
+                          ),
+                        )
+                      }
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove custom stat ${i + 1}`}
+                      onClick={() =>
+                        set(
+                          "custom",
+                          value.custom.filter((_, j) => i !== j),
+                        )
+                      }
+                    >
+                      <X size={17} />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="add-stat"
+                  disabled={value.custom.length >= 4}
+                  onClick={() =>
+                    set("custom", [...value.custom, { label: "", value: "" }])
+                  }
+                >
+                  <Plus size={17} /> Add a custom stat
+                </button>
+                <button className="primary wide" type="submit">
+                  Roll my Wrapped <Sparkles size={19} />
+                </button>
+                <div className="form-bottom">
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      setStep(0);
+                      setErrors([]);
+                    }}
+                  >
+                    <ArrowLeft size={16} /> Back
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() =>
+                      onStart({
+                        ...emptyStudent,
+                        name: value.name.trim(),
+                        passed: value.passed,
+                        attempted: value.attempted,
+                        detentions: value.detentions,
+                      })
+                    }
+                  >
+                    Skip the extras <ArrowRight size={16} />
+                  </button>
+                </div>
+              </>
+            )}
+          </form>
+        </div>
+      </main>
+      <footer>
+        <p>
+          Unofficial and unaffiliated with Kurt’s Mathematics Centre. Your
+          numbers, your device.
+        </p>
+      </footer>
+    </>
+  );
+}
+function Film({
+  student,
+  onEdit,
+  onHome,
+  reduced,
+  setReduced,
+  audio,
+  demo,
+}: {
+  student: Student;
+  onEdit: () => void;
+  onHome: () => void;
+  reduced: boolean;
+  setReduced: (v: boolean) => void;
+  audio: SoundPlayer;
+  demo: boolean;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null),
+    stage = useRef<HTMLDivElement>(null),
+    director = useRef<Director | null>(null),
+    timeRef = useRef(0),
+    playingRef = useRef(false),
+    startClock = useRef(0),
+    baseTime = useRef(0),
+    abort = useRef<AbortController | null>(null);
+  const [time, setTime] = useState(0),
+    [playing, setPlaying] = useState(false),
+    [ready, setReady] = useState(false),
+    [muted, setMuted] = useState(false),
+    [volume, setVolume] = useState(0.65),
+    [low, setLow] = useState(window.innerWidth < 600),
+    [exportOpen, setExportOpen] = useState(false),
+    [busy, setBusy] = useState(false),
+    [progress, setProgress] = useState(0),
+    [status, setStatus] = useState(""),
+    [width, setWidth] = useState(1080),
+    [choices, setChoices] = useState<ExportFormat[]>([]),
+    [selected, setSelected] = useState(""),
+    [error, setError] = useState(""),
+    [result, setResult] = useState<{ blob: Blob; ext: string } | null>(null),
+    [toast, setToast] = useState("");
+  const modalRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!exportOpen) return;
+    const prior = document.activeElement as HTMLElement;
+    const scroll = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focus = () =>
+      modalRef.current
+        ?.querySelector<HTMLElement>(
+          "button:not(:disabled),select:not(:disabled)",
+        )
+        ?.focus();
+    focus();
+    const trap = (e: KeyboardEvent) => {
+      const els = Array.from(
+        modalRef.current?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled),select:not(:disabled),a[href]",
+        ) ?? [],
+      );
+      if (e.key === "Escape" && !busy) setExportOpen(false);
+      if (e.key === "Tab" && els.length) {
+        const first = els[0],
+          last = els.at(-1)!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", trap);
+    return () => {
+      document.body.style.overflow = scroll;
+      document.removeEventListener("keydown", trap);
+      prior?.focus();
+    };
+  }, [exportOpen, busy]);
+  const scenes = scenesFor(student),
+    duration = scenes.reduce((a, s) => a + s.duration, 0),
+    current =
+      scenes.find((s) => time < s.start + s.duration) ||
+      scenes[scenes.length - 1];
+  const stop = () => {
+    playingRef.current = false;
+    setPlaying(false);
+    audio.stop();
+  };
+  const seek = (t: number) => {
+    const target = Math.min(duration, Math.max(0, t));
+    timeRef.current = target;
+    baseTime.current = target;
+    startClock.current = performance.now();
+    setTime(target);
+    director.current?.draw(target);
+    if (playingRef.current) void audio.play(target);
+  };
+  const play = async (t = timeRef.current) => {
+    if (!ready) return;
+    if (t >= duration) t = 0;
+    try {
+      await audio.play(t);
+    } catch {
+      setToast("Tap play again to enable sound.");
+    }
+    baseTime.current = t;
+    startClock.current = performance.now();
+    playingRef.current = true;
+    setPlaying(true);
+  };
+  useEffect(() => {
+    let disposed = false;
+    let raf = 0;
+    const initialise = async () => {
+      await document.fonts.ready;
+      if (disposed) return;
+      const d = new Director(canvas.current!, student, low, reduced);
+      director.current = d;
+      d.draw(0);
+      const pcm = await soundtrack(
+        d.duration,
+        d.scenes,
+        student.detentions === 0,
+      );
+      if (disposed) return;
+      await audio.init(pcm);
+      if (disposed) return;
+      setReady(true);
+      baseTime.current = 0;
+      startClock.current = performance.now();
+      playingRef.current = true;
+      setPlaying(true);
+      void audio.play(0);
+      let last = 0;
+      const frame = () => {
+        if (disposed) return;
+        if (playingRef.current) {
+          const t =
+            audio.ctx?.state === "running"
+              ? audio.time()
+              : baseTime.current +
+                (performance.now() - startClock.current) / 1000;
+          timeRef.current = Math.min(duration, Math.max(0, t));
+          director.current?.draw(timeRef.current);
+          if (performance.now() - last > 65) {
+            setTime(timeRef.current);
+            last = performance.now();
+          }
+          if (t >= duration) {
+            playingRef.current = false;
+            setPlaying(false);
+            setTime(duration);
+            audio.stop();
+          }
+        }
+        raf = requestAnimationFrame(frame);
+      };
+      frame();
+    };
+    void initialise().catch((e) => setError(e.message));
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      playingRef.current = false;
+      audio.stop();
+      director.current?.dispose();
+      director.current = null;
+      abort.current?.abort();
+    };
+  }, [student]);
+  useEffect(() => {
+    if (!director.current) return;
+    const t = timeRef.current;
+    director.current.dispose();
+    director.current = new Director(canvas.current!, student, low, reduced);
+    director.current.draw(t);
+  }, [low, reduced]);
+  useEffect(() => {
+    audio.setVolume(volume, muted);
+  }, [volume, muted]);
+  useEffect(() => {
+    if (!exportOpen) return;
+    let live = true;
+    void formats(width, (width * 16) / 9).then((f) => {
+      if (live) {
+        setChoices(f);
+        setSelected(f[0]?.id || "");
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [width, exportOpen]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (
+        (e.target as HTMLElement).matches("input,select,textarea,button") ||
+        exportOpen
+      )
+        return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (playingRef.current) stop();
+        else void play();
+      }
+      if (e.code === "ArrowRight") {
+        e.preventDefault();
+        seek(timeRef.current + 5);
+      }
+      if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        seek(timeRef.current - 5);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [ready, exportOpen]);
+  const saveCard = async () => {
+    try {
+      download(await cardBlob(student), "kurts-wrapped-2026-card.png");
+      setToast("Your receipt is ready to save.");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const share = async () => {
+    try {
+      const blob = await cardBlob(student);
+      const file = new File([blob], "kurts-wrapped-2026-card.png", {
+        type: "image/png",
+      });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "Kurt’s Wrapped 2026",
+          text: "You came. You calculated. You survived.",
+        });
+      } else {
+        await navigator.clipboard.writeText(
+          "Make your own Kurt’s Wrapped 2026: " + location.href.split("#")[0],
+        );
+        setToast("Site link copied. Download the PNG to share your stats.");
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError")
+        setToast(
+          "Sharing is unavailable here. Save the PNG or copy the site URL.",
+        );
+    }
+  };
+  const render = async () => {
+    const f = choices.find((x) => x.id === selected);
+    if (!f) return;
+    stop();
+    setBusy(true);
+    setError("");
+    setResult(null);
+    setProgress(0);
+    abort.current = new AbortController();
+    try {
+      const result = await renderVideo(
+        student,
+        width,
+        low,
+        reduced,
+        f,
+        (n, l) => {
+          setProgress(n);
+          setStatus(l);
+        },
+        abort.current.signal,
+      );
+      setResult(result);
+      setStatus("Your film is ready.");
+      setProgress(1);
+    } catch (e) {
+      if ((e as Error).name === "AbortError")
+        setStatus("Render cancelled. You can start again.");
+      else
+        setError(
+          (e as Error).message ||
+            "Export failed. Try 720p or another available format.",
+        );
+    } finally {
+      setBusy(false);
+      abort.current = null;
+    }
+  };
+  return (
+    <>
+      <header>
+        <button className="brand home-button" onClick={onHome}>
+          <span className="brand-symbol">
+            k<span>✳</span>
+          </span>
+          <span>
+            KURT’S
+            <br />
+            <b>WRAPPED ’26</b>
+          </span>
+        </button>
+        <button className="text-button" onClick={onEdit}>
+          <ArrowLeft size={16} /> Edit my numbers
+        </button>
+      </header>
+      <main className="film-page">
+        <div className="film-side">
+          <div className="eyebrow">
+            {demo
+              ? "EXAMPLE FILM · FICTIONAL DATA"
+              : "YOUR YEAR. DIRECTOR’S CUT."}
+          </div>
+          <h1>
+            THE YEAR.
+            <br />
+            THE LORE.
+            <br />
+            <span>THE FILM.</span>
+          </h1>
+          <p>
+            {student.name}, your {duration}-second main character moment is
+            ready.
+          </p>
+          <div className="scene-list">
+            {scenes.map((s, i) => (
+              <button
+                className={cx(current.id === s.id && "active")}
+                key={s.id}
+                onClick={() => seek(s.start)}
+                disabled={!ready}
+              >
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                {s.label}
+                <span>{s.start.toString().padStart(2, "0")}s</span>
+              </button>
+            ))}
+          </div>
+          <details className="rules">
+            <summary>
+              How your title was chosen <ChevronDown size={15} />
+            </summary>
+            <p>{personality(student).rule}</p>
+            <p>
+              Rules are checked in order: 40 passes + zero detentions →
+              Untouchable; 40 passes → Final Boss; 20+ detentions → Detention
+              DLC Owner; 90%+ passed → Academic Weapon; 10+ passing streak →
+              Locked-In Legend; 75%+ passed → Calculator Overlord; 50%+ and 5+
+              detentions → Mathematical Menace; otherwise → Professional
+              Survivor. No attempts → Next Chapter.
+            </p>
+            <p>
+              Detentions never count as failed tests. Comeback titles require
+              improvement data and are not assigned here.
+            </p>
+          </details>
+        </div>
+        <div className="player-column">
+          <div className="player-stage" ref={stage}>
+            <canvas
+              ref={canvas}
+              width={540}
+              height={960}
+              aria-label={`Animated Wrapped film for ${student.name}. ${student.passed} passed of ${student.attempted} attempts, ${formatRate(student)} pass rate, ${student.detentions} detentions. ${personality(student).title}.`}
+              role="img"
+            />
+            {!ready && (
+              <div className="preparing">
+                <LoaderCircle className="spin" />
+                <strong>Setting the scene.</strong>
+                <span>Composing your original soundtrack…</span>
+              </div>
+            )}
+            <div className="stage-overlay">
+              <span>{demo ? "EXAMPLE" : "PERSONALISED"} / 9:16</span>
+              <button
+                title="Fullscreen"
+                aria-label="Fullscreen"
+                onClick={() => {
+                  if (stage.current?.requestFullscreen)
+                    void stage.current
+                      .requestFullscreen()
+                      .catch(() =>
+                        setToast(
+                          "Fullscreen is unavailable. Rotate your device for a larger view.",
+                        ),
+                      );
+                  else setToast("Fullscreen is unavailable in this browser.");
+                }}
+              >
+                <Maximize size={17} />
+              </button>
+            </div>
+            <button
+              className="canvas-toggle"
+              aria-label={playing ? "Pause film" : "Play film"}
+              disabled={!ready}
+              onClick={() => (playing ? stop() : void play())}
+            >
+              {!playing && ready && <Play size={44} fill="currentColor" />}
+            </button>
+          </div>
+          <div className="player-controls">
+            <input
+              className="scrubber"
+              aria-label="Film timeline"
+              type="range"
+              min="0"
+              max={duration}
+              step="0.05"
+              value={time}
+              disabled={!ready}
+              onChange={(e) => seek(Number(e.target.value))}
+              style={
+                {
+                  "--progress": `${(time / duration) * 100}%`,
+                } as React.CSSProperties
+              }
+            />
+            <div className="playback-row">
+              <button
+                aria-label={playing ? "Pause" : "Play"}
+                disabled={!ready}
+                onClick={() => (playing ? stop() : void play())}
+              >
+                {playing ? <Pause size={19} /> : <Play size={19} />}
+              </button>
+              <button
+                aria-label="Replay"
+                disabled={!ready}
+                onClick={() => {
+                  seek(0);
+                  void play(0);
+                }}
+              >
+                <RotateCcw size={17} />
+              </button>
+              <button
+                aria-label="Skip scene"
+                disabled={!ready || current.id === "recap"}
+                onClick={() => seek(current.start + current.duration)}
+              >
+                <SkipForward size={19} />
+              </button>
+              <span className="time-code">
+                {Math.floor(time).toString().padStart(2, "0")} / {duration}s
+              </span>
+              <button
+                aria-label={muted ? "Unmute" : "Mute"}
+                onClick={() => setMuted(!muted)}
+              >
+                {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+              </button>
+              <input
+                type="range"
+                aria-label="Volume"
+                min="0"
+                max="1"
+                step=".05"
+                value={volume}
+                onChange={(e) => setVolume(Number(e.target.value))}
+              />
+            </div>
+          </div>
+        </div>
+        <aside className="export-side">
+          <div className="export-kicker">
+            <AudioLines size={19} />
+            <span>ORIGINAL SOUNDTRACK</span>
+          </div>
+          <h2>
+            Too good
+            <br />
+            to leave here.
+          </h2>
+          <p>
+            Save the whole film.
+            <br />
+            Keep the final receipt.
+            <br />
+            Send it to the group chat.
+          </p>
+          <button
+            className="primary wide"
+            disabled={!ready}
+            onClick={() => {
+              stop();
+              setExportOpen(true);
+              setError("");
+            }}
+          >
+            <Download size={18} /> Export film <ArrowUpRight size={20} />
+          </button>
+          <button
+            className="outline wide"
+            disabled={!ready}
+            onClick={() => void saveCard()}
+          >
+            Save receipt as PNG <ArrowUpRight size={17} />
+          </button>
+          <button
+            className="text-button share-button"
+            disabled={!ready}
+            onClick={() => void share()}
+          >
+            <Share2 size={17} /> Share the lore
+          </button>
+          <div className="quality-controls">
+            <span>
+              <Settings2 size={15} /> PLAYBACK SETTINGS
+            </span>
+            <label>
+              <input
+                type="checkbox"
+                checked={low}
+                onChange={(e) => setLow(e.target.checked)}
+              />{" "}
+              Low-power mode
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={reduced}
+                onChange={(e) => setReduced(e.target.checked)}
+              />{" "}
+              Reduced motion
+            </label>
+            <small>
+              Exports use the same effects settings. Soundtrack is included,
+              even if playback is muted.
+            </small>
+          </div>
+          <div className="film-stats">
+            <span>{formatRate(student)} PASS RATE</span>
+            <span>{student.detentions} DETENTIONS</span>
+            <span>{achievements(student).length} ACHIEVEMENTS</span>
+          </div>
+        </aside>
+      </main>
+      <Footer reduced={reduced} setReduced={setReduced} />
+      {toast && (
+        <div className="toast" role="status">
+          <Check size={18} />
+          {toast}
+        </div>
+      )}
+      {error && !exportOpen && (
+        <div className="toast error" role="alert">
+          {error}
+          <button onClick={() => setError("")} aria-label="Dismiss error">
+            <X size={15} />
+          </button>
+        </div>
+      )}
+      {exportOpen && (
+        <div className="modal-backdrop">
+          <section
+            ref={modalRef}
+            className="export-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="export-title"
+          >
+            <button
+              className="modal-close"
+              aria-label="Close export"
+              disabled={busy}
+              onClick={() => setExportOpen(false)}
+            >
+              <X size={20} />
+            </button>
+            <span className="eyebrow">THE GROUP CHAT IS WAITING.</span>
+            <h2 id="export-title">Make it a keeper.</h2>
+            <p>
+              Rendered directly from the animation timeline. Your data and video
+              stay on this device.
+            </p>
+            <label className="select-label">
+              Resolution
+              <select
+                value={width}
+                disabled={busy}
+                onChange={(e) => {
+                  setWidth(Number(e.target.value));
+                  setResult(null);
+                }}
+              >
+                <option value={1080}>1080 × 1920 · Full HD</option>
+                <option value={720}>720 × 1280 · Faster render</option>
+              </select>
+            </label>
+            <label className="select-label">
+              Available format
+              <select
+                value={selected}
+                disabled={busy || !choices.length}
+                onChange={(e) => {
+                  setSelected(e.target.value);
+                  setResult(null);
+                }}
+              >
+                {choices.map((c) => (
+                  <option value={c.id} key={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!choices.length && (
+              <p role="status">
+                Checking encoders. If no format appears, this browser cannot
+                export video. You can still download the PNG.
+              </p>
+            )}
+            <small className="export-hint">
+              Full animations + original audio · 30 fps · {duration} seconds.
+              Keep this tab open while rendering. A real-time fallback needs the
+              tab visible.
+            </small>
+            {(busy || result) && (
+              <div className="render-progress">
+                <progress max="1" value={progress} />
+                <span>
+                  {Math.round(progress * 100)}% · {status}
+                </span>
+              </div>
+            )}
+            {!busy && !result && status && <p role="status">{status}</p>}
+            {error && (
+              <p className="error-box" role="alert">
+                {error}
+              </p>
+            )}
+            {result ? (
+              <>
+                <button
+                  className="primary wide"
+                  onClick={() =>
+                    download(result.blob, `kurts-wrapped-2026.${result.ext}`)
+                  }
+                >
+                  <Download size={18} /> Download {result.ext.toUpperCase()} ·{" "}
+                  {(result.blob.size / 1e6).toFixed(1)} MB
+                </button>
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    setResult(null);
+                    setStatus("");
+                  }}
+                >
+                  Render again
+                </button>
+              </>
+            ) : busy ? (
+              <button
+                className="outline wide"
+                onClick={() => abort.current?.abort()}
+              >
+                Cancel render
+              </button>
+            ) : (
+              <button
+                className="primary wide"
+                disabled={!choices.length}
+                onClick={() => void render()}
+              >
+                Render my film <ArrowRight size={18} />
+              </button>
+            )}
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+export default function App() {
+  const [page, setPage] = useState<"home" | "entry" | "film">("home"),
+    [student, setStudent] = useState<Student>(structuredClone(emptyStudent)),
+    [film, setFilm] = useState<Student | null>(null),
+    [reduced, setReduced] = useState(
+      matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
+    [demo, setDemo] = useState(false);
+  const audio = useRef<SoundPlayer | null>(null);
+  const start = (s: Student, isDemo = false) => {
+    if (validate(s).length) return;
+    audio.current?.dispose();
+    const player = new SoundPlayer();
+    void player.init(new Float32Array(1));
+    audio.current = player;
+    setFilm(s);
+    setDemo(isDemo);
+    setPage("film");
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => () => audio.current?.dispose(), []);
+  return page === "home" ? (
+    <Home
+      onCreate={() => setPage("entry")}
+      onExample={() => start(example(), true)}
+      reduced={reduced}
+      setReduced={setReduced}
+    />
+  ) : page === "entry" ? (
+    <Entry
+      value={student}
+      setValue={setStudent}
+      onClose={() => setPage("home")}
+      onStart={(s) => start(s)}
+    />
+  ) : (
+    <Film
+      key={JSON.stringify(film)}
+      student={film!}
+      audio={audio.current!}
+      onEdit={() => {
+        setStudent(film!);
+        setPage("entry");
+      }}
+      onHome={() => setPage("home")}
+      reduced={reduced}
+      setReduced={setReduced}
+      demo={demo}
+    />
+  );
+}

@@ -1,0 +1,774 @@
+import gsap from "gsap";
+import * as THREE from "three";
+import {
+  achievements,
+  captions,
+  details,
+  formatRate,
+  personality,
+  rate,
+  type Student,
+} from "./data";
+export type Scene = {
+  id: string;
+  label: string;
+  start: number;
+  duration: number;
+};
+export function scenesFor(s: Student): Scene[] {
+  let start = 0;
+  return [
+    ["intro", "The opening", 8],
+    ["name", "Your year", 6],
+    ["passes", "The results", 10],
+    ["rate", "The percentage", 10],
+    ["detention", "The plot twist", 12],
+    ...(details(s).length ? [["details", "The side quests", 12]] : []),
+    ["personality", "Your title", 10],
+    ["recap", "The final receipt", 10],
+  ].map(([id, label, duration]) => {
+    const r = {
+      id: id as string,
+      label: label as string,
+      start,
+      duration: duration as number,
+    };
+    start += duration as number;
+    return r;
+  });
+}
+export const clamp = (x: number) => Math.max(0, Math.min(1, x));
+const ease = (x: number) => 1 - Math.pow(1 - clamp(x), 4);
+const fract = (x: number) => x - Math.floor(x);
+const rnd = (n: number) => fract(Math.sin(n * 78.233 + 12.9898) * 43758.5453);
+export class Director {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  student: Student;
+  scenes: Scene[];
+  duration: number;
+  low: boolean;
+  reduced: boolean;
+  tl: gsap.core.Timeline;
+  motion = { enter: 0, exit: 0, turn: 0 };
+  three?: {
+    renderer: THREE.WebGLRenderer;
+    scene: THREE.Scene;
+    camera: THREE.PerspectiveCamera;
+    knot: THREE.Mesh;
+    halo: THREE.Mesh;
+  };
+  constructor(
+    canvas: HTMLCanvasElement,
+    s: Student,
+    low = false,
+    reduced = false,
+  ) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d", { alpha: false })!;
+    this.student = s;
+    this.scenes = scenesFor(s);
+    this.duration = this.scenes.reduce((a, b) => a + b.duration, 0);
+    this.low = low;
+    this.reduced = reduced;
+    this.tl = gsap.timeline({ paused: true });
+    for (const scene of this.scenes) {
+      this.tl
+        .set(this.motion, { enter: 0, exit: 0, turn: 0 }, scene.start)
+        .to(
+          this.motion,
+          { enter: 1, duration: 1.1, ease: "expo.out" },
+          scene.start,
+        )
+        .to(
+          this.motion,
+          { turn: 1, duration: scene.duration, ease: "none" },
+          scene.start,
+        )
+        .to(
+          this.motion,
+          { exit: 1, duration: 0.65, ease: "power3.inOut" },
+          scene.start + scene.duration - 0.65,
+        );
+    }
+    if (!low) {
+      try {
+        const renderer = new THREE.WebGLRenderer({
+          alpha: true,
+          antialias: true,
+          preserveDrawingBuffer: true,
+        });
+        renderer.setSize(540, 650);
+        renderer.setPixelRatio(1);
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, 540 / 650, 0.1, 100);
+        camera.position.z = 6.8;
+        const knot = new THREE.Mesh(
+          new THREE.TorusKnotGeometry(1.25, 0.34, 100, 14, 2, 3),
+          new THREE.MeshPhysicalMaterial({
+            color: 0xa471ff,
+            metalness: 0.83,
+            roughness: 0.22,
+            clearcoat: 1,
+          }),
+        );
+        scene.add(knot);
+        const halo = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(2.1, 1),
+          new THREE.MeshBasicMaterial({
+            color: 0xc6fa49,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.3,
+          }),
+        );
+        scene.add(halo);
+        const a = new THREE.PointLight(0xc5ff5a, 40);
+        a.position.set(3, 3, 4);
+        const b = new THREE.PointLight(0x9b46ff, 65);
+        b.position.set(-3, -2, 3);
+        scene.add(a, b, new THREE.AmbientLight(0xffffff, 0.9));
+        this.three = { renderer, scene, camera, knot, halo };
+      } catch {
+        this.low = true;
+      }
+    }
+  }
+  sceneAt(t: number) {
+    return (
+      this.scenes.find((s) => t < s.start + s.duration) ||
+      this.scenes[this.scenes.length - 1]
+    );
+  }
+  text(
+    str: string,
+    x: number,
+    y: number,
+    size: number,
+    color = "#f8f6ef",
+    align: CanvasTextAlign = "center",
+    family = "Bebas Neue",
+    max = 460,
+  ) {
+    const c = this.ctx;
+    c.textAlign = align;
+    c.textBaseline = "middle";
+    c.fillStyle = color;
+    c.font = `${family === "Bebas Neue" ? 400 : 600} ${size}px "${family}"`;
+    const m = c.measureText(str).width;
+    if (m > max)
+      c.font = `${family === "Bebas Neue" ? 400 : 600} ${(size * max) / m}px "${family}"`;
+    c.fillText(str, x, y);
+  }
+  paragraph(
+    str: string,
+    x: number,
+    y: number,
+    size = 22,
+    color = "#f8f6ef",
+    max = 430,
+  ) {
+    const c = this.ctx;
+    c.font = `500 ${size}px "Space Grotesk Variable"`;
+    const words = str.split(/\s+/);
+    let line = "",
+      lines: string[] = [];
+    for (const w of words) {
+      if (c.measureText(line + " " + w).width > max && line) {
+        lines.push(line);
+        line = w;
+      } else line += (line ? " " : "") + w;
+    }
+    if (line) lines.push(line);
+    lines.forEach((l, i) =>
+      this.text(
+        l,
+        x,
+        y + i * size * 1.35,
+        size,
+        color,
+        "center",
+        "Space Grotesk Variable",
+        max,
+      ),
+    );
+    return lines.length * size * 1.35;
+  }
+  label(str: string, y: number, color = "#f8f6ef") {
+    this.text(
+      str.toUpperCase(),
+      270,
+      y,
+      13,
+      color,
+      "center",
+      "Space Grotesk Variable",
+    );
+  }
+  ring(x: number, y: number, r: number, col: string, width = 2) {
+    const c = this.ctx;
+    c.strokeStyle = col;
+    c.lineWidth = width;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.stroke();
+  }
+  mesh(t: number, y = 410, scale = 1) {
+    const c = this.ctx;
+    if (this.three) {
+      const { renderer, scene, camera, knot, halo } = this.three;
+      knot.rotation.set(t * 0.21, t * 0.36, t * 0.09);
+      halo.rotation.set(-t * 0.12, t * 0.15, 0.2);
+      renderer.render(scene, camera);
+      c.drawImage(
+        renderer.domElement,
+        270 - 270 * scale,
+        y - 325 * scale,
+        540 * scale,
+        650 * scale,
+      );
+    } else {
+      c.save();
+      c.translate(270, y);
+      for (let i = 0; i < 12; i++) {
+        c.save();
+        c.rotate((i * Math.PI) / 12 + (this.reduced ? 0 : t * 0.16));
+        c.scale(1, 0.55);
+        this.ring(0, 0, 145 * scale, "#c4fa47", 3);
+        c.restore();
+      }
+      c.restore();
+    }
+  }
+  background(t: number, id: string) {
+    const c = this.ctx;
+    let bg = "#141019",
+      accent = "#8242f5";
+    if (id === "passes") {
+      bg = "#bded49";
+      accent = "#e1ff88";
+    }
+    if (id === "rate") {
+      bg = (rate(this.student) ?? 0) >= 75 ? "#6528df" : "#ec6c2e";
+      accent = "#c181ff";
+    }
+    if (id === "detention") {
+      bg = this.student.detentions === 0 ? "#0a2821" : "#211013";
+      accent = this.student.detentions === 0 ? "#63e8a0" : "#ed493a";
+    }
+    if (id === "recap") {
+      bg = "#c7f34c";
+      accent = "#edff94";
+    }
+    if (id === "personality") {
+      bg = "#211139";
+      accent = "#a955ff";
+    }
+    c.fillStyle = bg;
+    c.fillRect(0, 0, 540, 960);
+    const g = c.createRadialGradient(
+      270 + Math.sin(t * 0.3) * 160,
+      320 + Math.cos(t * 0.2) * 150,
+      0,
+      270,
+      450,
+      620,
+    );
+    g.addColorStop(0, accent + "a0");
+    g.addColorStop(1, bg + "00");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 540, 960);
+    c.save();
+    c.globalAlpha = 0.12;
+    c.strokeStyle = id === "passes" || id === "recap" ? "#141414" : "#ffffff";
+    c.lineWidth = 0.7;
+    const offset = this.reduced ? 0 : (t * 12) % 64;
+    for (let i = -5; i < 16; i++) {
+      c.beginPath();
+      c.moveTo(i * 64 + offset, 0);
+      c.lineTo(i * 64 - 240 + offset, 960);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(0, i * 96 + offset);
+      c.lineTo(540, i * 96 + offset - 100);
+      c.stroke();
+    }
+    c.restore();
+    if (!this.reduced) {
+      c.save();
+      c.globalAlpha = 0.07;
+      for (let i = 0; i < 4; i++) {
+        c.strokeStyle = i % 2 ? "#fff" : "#c5f74e";
+        c.lineWidth = 35 + i * 20;
+        c.beginPath();
+        c.moveTo(-100, 250 + i * 150);
+        c.bezierCurveTo(
+          180 + Math.sin(t * 0.3 + i) * 220,
+          -100,
+          250 + Math.cos(t * 0.2 + i) * 220,
+          1200,
+          650,
+          500 + i * 130,
+        );
+        c.stroke();
+      }
+      c.restore();
+    }
+  }
+  particles(t: number, color: string, burst = false) {
+    const c = this.ctx;
+    if (this.reduced) return;
+    const n = this.low ? 22 : 65;
+    c.fillStyle = color;
+    for (let i = 0; i < n; i++) {
+      const life = fract(t * (burst ? 0.22 : 0.06) + rnd(i + 8));
+      const angle = rnd(i + 10) * Math.PI * 2;
+      const r = life * 700;
+      const x = burst ? 270 + Math.cos(angle) * r : rnd(i + 2) * 540;
+      const y = burst
+        ? 440 + Math.sin(angle) * r
+        : fract(rnd(i + 3) + t * 0.025) * 960;
+      c.globalAlpha = (1 - life) * 0.7;
+      c.save();
+      c.translate(x, y);
+      c.rotate(i + t);
+      c.fillRect(-2, -2, 2 + rnd(i) * 5, 2 + rnd(i) * 5);
+      c.restore();
+    }
+    c.globalAlpha = 1;
+  }
+  draw(t: number) {
+    t = Math.max(0, Math.min(this.duration - 0.001, t));
+    this.tl.seek(t, false);
+    const scene = this.sceneAt(t),
+      u = t - scene.start,
+      c = this.ctx,
+      s = this.student,
+      dark = ["passes", "recap"].includes(scene.id),
+      ink = dark ? "#171713" : "#f7f5ed",
+      accent = dark ? "#5930c9" : "#c7fa4c";
+    const mt = this.reduced ? 0 : t;
+    c.resetTransform();
+    c.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    c.save();
+    c.scale(this.canvas.width / 540, this.canvas.height / 960);
+    this.background(mt, scene.id);
+    const exit = this.reduced ? 0 : this.motion.exit;
+    const en = this.reduced ? 1 : this.motion.enter;
+    c.save();
+    if (!this.reduced) {
+      c.translate(0, -exit * 180);
+      c.scale(1 + exit * 0.17, 1 + exit * 0.17);
+    }
+    if (!this.reduced) {
+      c.save();
+      c.globalAlpha = 0.12;
+      const symbols = ["∑", "π", "÷", "√", "∞", "×", "θ", "+"];
+      symbols.forEach((symbol, i) => {
+        const angle = mt * 0.13 + i * 0.83;
+        this.text(
+          symbol,
+          270 + Math.cos(angle) * (180 + i * 13),
+          440 + Math.sin(angle * 0.9) * (280 + i * 12),
+          26 + (i % 3) * 15,
+          ink,
+        );
+      });
+      c.restore();
+      c.save();
+      c.globalAlpha = 0.1 * Math.exp(-(mt % 0.5) * 8);
+      this.ring(270, 440, 230 + Math.exp(-(mt % 0.5) * 8) * 30, accent, 2);
+      c.restore();
+    }
+    this.label("KURT’S  /  WRAPPED 2026", 50, ink);
+    this.text(
+      `${String(this.scenes.indexOf(scene) + 1).padStart(2, "0")} — ${String(this.scenes.length).padStart(2, "0")}`,
+      485,
+      914,
+      12,
+      ink,
+      "right",
+      "Space Grotesk Variable",
+      120,
+    );
+    if (scene.id === "intro") {
+      const k = Math.min(2, Math.floor(u / 2.5));
+      const local = u - k * 2.5;
+      const intro = [
+        ["40", "TESTS."],
+        ["52", "WEEKS."],
+        ["ONE", "UNFORGETTABLE YEAR."],
+      ][k];
+      this.mesh(mt, 420, 1.2);
+      c.save();
+      c.translate(270, 450);
+      if (!this.reduced) {
+        c.rotate((1 - ease(local)) * -0.15 + Math.sin(mt * 0.7) * 0.025);
+        c.scale(0.4 + 0.6 * ease(local), 0.4 + 0.6 * ease(local));
+      }
+      this.text(
+        intro[0],
+        0,
+        0,
+        k === 2 ? 190 : 290,
+        "#c7fa4c",
+        "center",
+        "Bebas Neue",
+        490,
+      );
+      this.text(
+        intro[1],
+        0,
+        140,
+        k === 2 ? 35 : 75,
+        "#fff",
+        "center",
+        "Bebas Neue",
+        460,
+      );
+      c.restore();
+      this.label("40 tests. 52 weeks. Questionable sanity.", 790);
+      this.particles(mt, "#c6f64d");
+    } else if (scene.id === "name") {
+      c.save();
+      c.translate(270, 340);
+      c.rotate(this.reduced ? -0.08 : -0.08 + Math.sin(mt) * 0.04);
+      c.fillStyle = "#c6fa4a";
+      c.fillRect(-320, -55, 640, 110);
+      this.text(
+        "YOU DID THE MATHS.",
+        0,
+        0,
+        63,
+        "#171713",
+        "center",
+        "Bebas Neue",
+        520,
+      );
+      c.restore();
+      c.save();
+      c.beginPath();
+      c.rect(25, 430, 490, 180 * en);
+      c.clip();
+      this.text(s.name.toUpperCase(), 270, 520 + (1 - en) * 140, 120, ink);
+      c.restore();
+      this.paragraph("this was your 2026.", 270, 640, 30);
+      this.mesh(mt, 870, 0.55);
+      this.label("YOUR YEAR. YOUR NUMBERS. YOUR STORY.", 180, accent);
+    } else if (scene.id === "passes") {
+      c.save();
+      c.translate(270, 390);
+      c.rotate(this.reduced ? 0 : (1 - en) * 0.22 - 0.06);
+      for (let i = 0; i < 5; i++) {
+        c.strokeStyle = "#171713";
+        c.globalAlpha = 0.08 + i * 0.025;
+        c.lineWidth = 1.5;
+        c.strokeRect(-190 - i * 17, -190 - i * 17, 380 + i * 34, 380 + i * 34);
+      }
+      c.restore();
+      c.globalAlpha = 1;
+      this.label("THE RESULTS ARE IN.", 180, ink);
+      let count = Math.round(s.passed * ease(u / 2.5));
+      if (!this.reduced && u < 2.5) {
+        c.save();
+        c.globalAlpha = 0.1;
+        c.filter = "blur(7px)";
+        this.text(
+          String(count).padStart(2, "0"),
+          270,
+          380 + (1 - en) * 130,
+          310,
+          ink,
+        );
+        c.restore();
+      }
+      this.text(
+        String(count).padStart(2, "0"),
+        270,
+        410 + (1 - en) * 130,
+        310,
+        ink,
+      );
+      this.text("TESTS PASSED", 270, 595, 67, ink);
+      this.label(
+        `OUT OF ${s.attempted} ATTEMPTED · ${40 - s.attempted} NOT ATTEMPTED`,
+        670,
+        ink,
+      );
+      this.paragraph(captions(s), 270, 745, 23, ink);
+      this.particles(mt, "#5930c9", true);
+    } else if (scene.id === "rate") {
+      const p = rate(s);
+      const prog = ((p ?? 0) / 100) * ease(u / 3);
+      c.save();
+      c.translate(270, 420);
+      c.rotate(-Math.PI / 2);
+      c.strokeStyle = "#ffffff20";
+      c.lineWidth = 44;
+      c.beginPath();
+      c.arc(0, 0, 182, 0, Math.PI * 2);
+      c.stroke();
+      c.strokeStyle = "#c7fa4c";
+      c.lineCap = "round";
+      if (prog > 0) {
+        c.beginPath();
+        c.arc(0, 0, 182, 0, Math.PI * 2 * prog);
+        c.stroke();
+      }
+      c.restore();
+      this.text(
+        p === null ? "N/A" : `${Math.round(p * ease(u / 3))}%`,
+        270,
+        420,
+        135,
+        ink,
+      );
+      this.label("OF ATTEMPTED TESTS PASSED", 670);
+      this.paragraph(
+        p === null
+          ? "No attempts. No invented percentage."
+          : p >= 75
+            ? "Certified calculator behaviour."
+            : "Progress is still progress. We go again.",
+        270,
+        730,
+        25,
+      );
+      this.label(
+        `${s.attempted - s.passed} NOT PASSED  /  ${s.attempted} ATTEMPTED`,
+        800,
+      );
+      this.particles(mt, "#fff");
+    } else if (scene.id === "detention") {
+      const zero = s.detentions === 0;
+      const drop = 4;
+      const v = u - drop;
+      if (u < drop) {
+        c.fillStyle = "#0e0d10";
+        c.fillRect(0, 90, 540, 790);
+        this.paragraph(
+          "But there’s something\nwe need to talk about…",
+          270,
+          370,
+          38,
+          "#f5efe7",
+          440,
+        );
+        this.text("•••", 270, 590, 70, "#9e8fac");
+        this.label("WAIT FOR IT.", 760, "#b1a6b6");
+      } else {
+        if (!this.reduced && v < 0.5)
+          c.translate(
+            Math.sin(v * 80) * 7 * (1 - v * 2),
+            Math.cos(v * 65) * 5 * (1 - v * 2),
+          );
+        this.label(
+          zero ? "A FLAWLESS RECORD." : "THE UNEXPECTED SIDE QUEST.",
+          205,
+          zero ? "#b9ff9b" : "#ff9687",
+        );
+        this.text(
+          zero ? "0" : String(Math.round(s.detentions * ease(v / 1.4))),
+          270,
+          425,
+          zero ? 320 : 270,
+          zero ? "#c7fa4c" : "#ff765e",
+        );
+        this.text("DETENTIONS", 270, 600, 80);
+        this.paragraph(
+          zero
+            ? "Zero detentions. Unbothered. Immaculate."
+            : s.detentions >= 20
+              ? "You unlocked the extended edition."
+              : "A little extra time in the maths universe.",
+          270,
+          710,
+          24,
+        );
+        this.label(`${(s.detentions / 40).toFixed(2)} PER SCHEDULED TEST`, 820);
+        this.particles(v, zero ? "#baff77" : "#ff7865", true);
+        if (zero) {
+          for (let i = 0; i < 3; i++)
+            this.ring(
+              270,
+              425,
+              195 + i * 35 + Math.sin(mt) * 5,
+              "#9aff7b30",
+              2,
+            );
+        }
+      }
+    } else if (scene.id === "details") {
+      const items = details(s),
+        groups = Math.ceil(items.length / 3),
+        idx = Math.min(groups - 1, Math.floor(u / (12 / groups))),
+        slice = items.slice(idx * 3, idx * 3 + 3),
+        loc = u % (12 / groups);
+      this.text("THE SIDE", 270, 180, 100, accent);
+      this.text("QUESTS.", 270, 270, 100);
+      slice.forEach((item, i) => {
+        const y = 420 + i * 155;
+        const a = this.reduced ? 1 : ease((loc - i * 0.16) * 2);
+        c.save();
+        c.translate((1 - a) * (i % 2 ? 600 : -600), 0);
+        c.fillStyle = "#ffffff28";
+        c.fillRect(45, y - 46, 450, 1);
+        this.label(item.label, y - 15, "#b4a8c5");
+        this.paragraph(item.value, 270, y + 25, 26, "#f7f5ed", 435);
+        c.restore();
+      });
+      this.label(`${idx + 1} / ${groups}  ·  DETAILS YOU ENTERED`, 900, accent);
+    } else if (scene.id === "personality") {
+      this.mesh(mt, 390, 1.3);
+      this.label("YOUR ACADEMIC ALTER EGO", 160, accent);
+      const words = personality(s)
+        .title.toUpperCase()
+        .replace("THE ", "")
+        .split(" ");
+      c.save();
+      c.translate(270, 490 + (1 - en) * 250);
+      c.transform(
+        this.reduced ? 1 : 0.93 + Math.sin(mt * 0.8) * 0.07,
+        this.reduced ? 0 : Math.sin(mt * 0.5) * 0.045,
+        -0.06,
+        1,
+        0,
+        0,
+      );
+      words.forEach((w, i) => {
+        for (let layer = 12; layer > 0; layer--)
+          this.text(
+            w,
+            layer * 0.7,
+            i * 100 + layer * 0.9,
+            110,
+            layer > 7 ? "#432063" : "#69409a",
+          );
+        this.text(w, 0, i * 100, 110, i % 2 ? "#f5f2ee" : "#c7fa4c");
+      });
+      c.restore();
+      this.paragraph(personality(s).rule, 270, 790, 19, "#d8c9ef");
+      this.particles(mt, "#e4adff", true);
+    } else if (scene.id === "recap") {
+      this.card(t);
+    }
+    c.restore();
+    if (exit > 0 && scene.id !== "recap") {
+      c.save();
+      c.fillStyle = scene.id === "detention" ? "#c7fa4c" : "#9a58f7";
+      c.translate(540 * (1 - exit), 0);
+      c.beginPath();
+      c.moveTo(110, 0);
+      c.lineTo(650, 0);
+      c.lineTo(540, 960);
+      c.lineTo(0, 960);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+  card(t = 0) {
+    const c = this.ctx,
+      s = this.student;
+    this.text("THE FINAL", 270, 145, 92, "#171713");
+    this.text("RECEIPT.", 270, 230, 110, "#171713");
+    c.save();
+    c.translate(270, 540);
+    c.rotate(this.reduced ? -0.025 : -0.025 + Math.sin(t * 0.5) * 0.008);
+    c.fillStyle = "#171713";
+    c.fillRect(-227, -235, 454, 515);
+    for (let i = 0; i < 23; i++) {
+      c.beginPath();
+      c.moveTo(-227 + i * 20, 280);
+      c.lineTo(-217 + i * 20, 294);
+      c.lineTo(-207 + i * 20, 280);
+      c.fill();
+    }
+    this.text(
+      s.name.toUpperCase(),
+      0,
+      -172,
+      55,
+      "#c7fa4c",
+      "center",
+      "Bebas Neue",
+      400,
+    );
+    c.fillStyle = "#ffffff25";
+    c.fillRect(-190, -119, 380, 1);
+    [
+      [String(s.passed), `PASSED / ${s.attempted}`],
+      [formatRate(s), "PASS RATE"],
+      [String(s.detentions), "DETENTIONS"],
+    ].forEach(([a, b], i) => {
+      const x = -134 + i * 134;
+      this.text(a, x, -52, 54, "#f5f2ed", "center", "Bebas Neue", 124);
+      this.text(
+        b,
+        x,
+        -7,
+        10,
+        "#aaa39b",
+        "center",
+        "Space Grotesk Variable",
+        130,
+      );
+    });
+    this.paragraph(personality(s).title, 0, 62, 25, "#c7fa4c", 390);
+    achievements(s)
+      .slice(0, 3)
+      .forEach((a, i) =>
+        this.text(
+          "✦ " + a,
+          0,
+          132 + i * 31,
+          16,
+          "#e5e1d7",
+          "center",
+          "Space Grotesk Variable",
+          390,
+        ),
+      );
+    c.restore();
+    this.text(
+      "You came. You calculated. You survived.",
+      270,
+      879,
+      19,
+      "#171713",
+      "center",
+      "Space Grotesk Variable",
+    );
+    this.text(
+      "KURT’S WRAPPED 2026",
+      270,
+      919,
+      18,
+      "#171713",
+      "center",
+      "Space Grotesk Variable",
+    );
+  }
+  drawCard() {
+    const c = this.ctx;
+    c.resetTransform();
+    c.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    c.save();
+    c.scale(this.canvas.width / 540, this.canvas.height / 960);
+    this.background(0, "recap");
+    this.card();
+    c.restore();
+  }
+  dispose() {
+    this.tl.kill();
+    if (this.three) {
+      this.three.knot.geometry.dispose();
+      (this.three.knot.material as THREE.Material).dispose();
+      this.three.halo.geometry.dispose();
+      (this.three.halo.material as THREE.Material).dispose();
+      this.three.renderer.dispose();
+      this.three.renderer.forceContextLoss();
+    }
+  }
+}
