@@ -531,7 +531,7 @@ function Entry({
                         ? formatRate(value)
                         : "—"}
                     </strong>
-                    <span>pass rate</span>
+                    <span>of {TOTAL_TESTS} tests</span>
                     <strong>
                       {Math.max(0, value.attempted - value.passed) || 0}
                     </strong>

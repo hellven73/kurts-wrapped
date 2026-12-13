@@ -887,7 +887,7 @@ export class Director {
       }
       c.restore();
       this.text(`${Math.round(p * ease(u / 1.5))}%`, 270, 420, 135, ink);
-      this.label("OF ATTEMPTED TESTS PASSED", 670);
+      this.label(`OF ${TOTAL_TESTS} SCHEDULED TESTS PASSED`, 670);
       this.paragraph(
         p === null
           ? "No attempts. Still in the lobby."
