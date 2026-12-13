@@ -236,19 +236,11 @@ export async function shareCard(
   }
   line(h - 104);
   text(
-    "hellven73.github.io/kurts-wrapped",
+    "Make your Wrapped at: hellven73.github.io/kurts-wrapped",
     m,
     h - 55,
-    landscape ? 20 : 25,
+    landscape ? 22 : 26,
     "Space Grotesk Variable",
-  );
-  text(
-    "UNOFFICIAL · SELF-REPORTED",
-    w * 0.61,
-    h - 55,
-    landscape ? 13 : 16,
-    "Space Grotesk Variable",
-    w * 0.33,
   );
   return new Promise((resolve, reject) =>
     c.toBlob(
