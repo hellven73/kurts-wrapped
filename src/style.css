@@ -2020,3 +2020,279 @@ html[data-motion="reduced"] * {
 html[data-motion="reduced"] .hero-art {
   transform: none;
 }
+.rage-option {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: #f67c3b0a;
+  border: 1px solid #f67c3b2e;
+  padding: 17px 16px;
+  margin: 8px 0 18px;
+  cursor: pointer;
+}
+.rage-option input {
+  accent-color: #ff9b58;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.rage-option strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 550;
+}
+.rage-option b {
+  font-family: "Space Grotesk Variable";
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  color: #ffab76;
+  font-weight: 500;
+  margin-left: 9px;
+}
+.rage-option small {
+  display: block;
+  color: #ac96a8;
+  font-size: 10px;
+  line-height: 1.7;
+  margin-top: 7px;
+}
+.mobile-film-actions,
+.mobile-scene-select,
+.mobile-rules {
+  display: none;
+}
+@media (max-width: 600px) {
+  body:has(.film-page) header {
+    height: 58px;
+    margin: 0 16px;
+  }
+  body:has(.film-page) header .brand-symbol {
+    font-size: 39px;
+  }
+  body:has(.film-page) header .brand-symbol span {
+    font-size: 23px;
+  }
+  body:has(.film-page) header .brand > span:last-child {
+    font-size: 9px;
+  }
+  body:has(.film-page) header .text-button {
+    font-size: 10px;
+    min-height: 44px;
+  }
+  .film-page {
+    padding: 10px 16px 24px;
+    margin: 0 auto;
+    gap: 20px;
+  }
+  .film-side {
+    display: none;
+  }
+  .player-column {
+    max-width: 420px;
+    width: 100%;
+  }
+  .player-stage {
+    width: min(100%, calc(var(--phone-stage-height, 580px) * 9 / 16));
+    height: auto;
+    margin-inline: auto;
+    aspect-ratio: 9/16;
+    border-radius: 7px;
+  }
+  .player-now {
+    padding-top: 10px;
+    min-height: 25px;
+  }
+  .desktop-scene-label {
+    display: none;
+  }
+  .mobile-scene-select {
+    display: block;
+    max-width: 65%;
+    background: #111112;
+    color: #c2b3cf;
+    font-family: "Space Grotesk Variable";
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    border: 0;
+    padding: 5px 18px 5px 0;
+    height: 30px;
+  }
+  .player-now > span:last-child {
+    font-size: 7px;
+  }
+  .player-controls {
+    padding: 2px 0 8px;
+  }
+  .playback-row {
+    gap: 8px;
+    margin-top: 0;
+  }
+  .playback-row button {
+    min-height: 44px;
+    min-width: 35px;
+  }
+  .playback-row input {
+    width: 55px;
+  }
+  .time-code {
+    font-size: 10px;
+  }
+  .mobile-film-actions {
+    display: flex;
+    gap: 9px;
+    padding-top: 4px;
+    min-height: 48px;
+  }
+  .mobile-film-actions > button {
+    min-height: 42px;
+    font-size: 11px;
+    gap: 10px;
+    flex: 1;
+    padding: 10px 16px;
+  }
+  .export-side {
+    padding-top: 23px;
+  }
+  .mobile-rules {
+    display: block;
+    padding: 15px 0;
+    margin: 0 0 10px;
+    border-bottom: 1px solid #ffffff22;
+  }
+  .mobile-rules summary {
+    min-height: 34px;
+  }
+  .mobile-rules p {
+    font-size: 10px;
+    line-height: 1.9;
+  }
+  .film-stats {
+    margin-top: 16px;
+  }
+  .rage-option {
+    padding: 15px 12px;
+  }
+  .rage-option input {
+    width: 20px;
+    height: 20px;
+  }
+  .text-field input,
+  .optional-grid input,
+  .optional-field input,
+  .custom-row input {
+    font-size: 16px;
+  }
+  .number-control button {
+    min-width: 37px;
+    min-height: 44px;
+    padding: 8px;
+  }
+  .number-control {
+    padding: 7px 4px;
+  }
+  .number-control input {
+    font-size: 34px;
+  }
+  .optional-grid {
+    gap: 14px;
+  }
+  .text-button,
+  .add-stat {
+    min-height: 44px;
+  }
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    background: #08050bd9;
+  }
+  .export-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 94dvh;
+    border-radius: 19px 19px 0 0;
+    padding: 40px 24px max(24px, env(safe-area-inset-bottom));
+    border-bottom: 0;
+  }
+  .export-modal:before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 3px;
+    background: #6e587d;
+    border-radius: 5px;
+  }
+  .modal-close {
+    top: 15px;
+    right: 14px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .export-modal select {
+    font-size: 16px;
+    min-height: 48px;
+  }
+  .export-modal .primary,
+  .export-modal .outline {
+    min-height: 50px;
+  }
+  .toast {
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 370px) {
+  .playback-row {
+    gap: 5px;
+  }
+  .playback-row button {
+    min-width: 30px;
+  }
+  .playback-row input {
+    width: 40px;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .entry-step {
+    right: 6%;
+    width: 72px;
+  }
+  .entry-aside h1 {
+    font-size: 58px;
+  }
+}
+@media (max-width: 600px) {
+  .custom-row {
+    grid-template-columns: 1fr 1fr 40px;
+  }
+  .custom-row button {
+    min-height: 44px;
+    min-width: 40px;
+  }
+  .scrubber {
+    height: 24px;
+  }
+}
+@media (max-width: 600px) {
+  .entry-step {
+    position: static;
+    margin: 20px 0;
+    width: 130px;
+  }
+  .step-line {
+    width: 80px;
+  }
+}
+@media (max-width: 370px) {
+  .number-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .number-control input {
+    font-size: 36px;
+  }
+  .entry-step {
+    width: 130px;
+  }
+}

@@ -6,11 +6,13 @@ import {
   personality,
   rate,
   achievements,
+  TOTAL_TESTS,
+  detentionsPerScheduledTest,
 } from "../src/data";
 import { scenesFor } from "../src/director";
 const base = { ...emptyStudent, name: "Test" };
 test("zero, perfect, partial and high detention cases remain independent", () => {
-  for (let attempted = 0; attempted <= 40; attempted++)
+  for (let attempted = 0; attempted <= 20; attempted++)
     for (let passed = 0; passed <= attempted; passed++)
       for (const detentions of [0, 1, 20, 99999]) {
         const s = { ...base, attempted, passed, detentions };
@@ -18,9 +20,9 @@ test("zero, perfect, partial and high detention cases remain independent", () =>
         assert.equal(rate(s), attempted ? (passed / attempted) * 100 : null);
         assert.equal(s.attempted - s.passed, attempted - passed);
       }
-  assert.equal(personality({ ...base, passed: 40 }).title, "The Untouchable");
+  assert.equal(personality({ ...base, passed: 20 }).title, "The Untouchable");
   assert.equal(
-    personality({ ...base, passed: 40, detentions: 2 }).title,
+    personality({ ...base, passed: 20, detentions: 2 }).title,
     "The Final Boss",
   );
   assert.equal(
@@ -30,18 +32,18 @@ test("zero, perfect, partial and high detention cases remain independent", () =>
 });
 test("rejects invalid numbers and impossible streaks", () => {
   for (const s of [
-    { ...base, passed: 41 },
+    { ...base, passed: 21 },
     { ...base, passed: 1, attempted: 0 },
     { ...base, detentions: -1 },
     { ...base, detentions: 1.5 },
     { ...base, passed: NaN },
-    { ...base, passed: 40, passStreak: 20 },
-    { ...base, passed: 0, failStreak: 39 },
-    { ...base, passed: 20, passStreak: 20, failStreak: 1 },
+    { ...base, passed: 20, passStreak: 10 },
+    { ...base, passed: 0, failStreak: 19 },
+    { ...base, passed: 10, passStreak: 10, failStreak: 1 },
   ])
     assert.ok(validate(s).length);
   assert.deepEqual(
-    validate({ ...base, passed: 20, passStreak: 10, failStreak: 2 }),
+    validate({ ...base, passed: 10, passStreak: 5, failStreak: 2 }),
     [],
   );
 });
@@ -97,7 +99,7 @@ test("timeline stays within requested length and skips absent optional informati
       Boolean(s.teacher),
     );
     const total = scenes.at(-1)!.start + scenes.at(-1)!.duration;
-    assert.ok(total >= 44 && total <= 62);
+    assert.ok(total >= 44 && total <= 66);
     for (let i = 1; i < scenes.length; i++)
       assert.equal(
         scenes[i].start,
@@ -106,9 +108,30 @@ test("timeline stays within requested length and skips absent optional informati
   }
 });
 test("achievements and personality use supplied evidence", () => {
-  assert.ok(!achievements(base).includes("Forty out of forty"));
+  assert.ok(!achievements(base).includes("Twenty out of twenty"));
   assert.ok(!personality(base).title.includes("Comeback"));
   assert.ok(
-    achievements({ ...base, passed: 40 }).includes("Forty out of forty"),
+    achievements({ ...base, passed: 20 }).includes("Twenty out of twenty"),
   );
+});
+
+test("parody mode is explicit and does not alter academic statistics", () => {
+  const plain = { ...base, rageMode: false };
+  const parody = { ...base, rageMode: true };
+  assert.equal(rate(plain), rate(parody));
+  assert.deepEqual(achievements(plain), achievements(parody));
+  assert.equal(personality(plain).title, personality(parody).title);
+  assert.equal(
+    scenesFor(plain).some((x) => x.id === "rage"),
+    false,
+  );
+  assert.equal(scenesFor(parody).find((x) => x.id === "rage")?.duration, 4);
+});
+
+test("all scheduled counts and detention ratios use twenty tests", () => {
+  assert.equal(TOTAL_TESTS, 20);
+  assert.equal(emptyStudent.attempted, 20);
+  assert.equal(detentionsPerScheduledTest({ ...base, detentions: 10 }), 0.5);
+  assert.ok(validate({ ...base, attempted: 21 }).length);
+  assert.equal(rate({ ...base, attempted: 20, passed: 10 }), 50);
 });

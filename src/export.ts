@@ -1,3 +1,4 @@
+import { prepareFonts } from "./fonts";
 import { Director } from "./director";
 import type { Student } from "./data";
 import { soundtrack } from "./audio";
@@ -78,7 +79,7 @@ export async function renderVideo(
   onProgress: (n: number, label: string) => void,
   signal: AbortSignal,
 ) {
-  await document.fonts.ready;
+  await prepareFonts();
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = (width * 16) / 9;
@@ -92,8 +93,10 @@ export async function renderVideo(
       s.detentions === 0,
     );
     if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
-    if (format.id === "record")
+    if (format.id === "record") {
+      await director.warmup();
       return await record(director, pcm, format, onProgress, signal);
+    }
     let error: Error | undefined;
     const fail = (e: DOMException) => {
       error = e;
@@ -290,7 +293,7 @@ export function download(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 export async function cardBlob(s: Student) {
-  await document.fonts.ready;
+  await prepareFonts();
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1920;

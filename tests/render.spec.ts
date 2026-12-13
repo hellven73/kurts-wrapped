@@ -10,14 +10,14 @@ test("all cinematic compositions render with extreme and long optional statistic
     const { emptyStudent } = await import("/kurts-wrapped/src/data.ts");
     const variants = [
       { ...emptyStudent, name: "Zero", passed: 0, detentions: 0 },
-      { ...emptyStudent, name: "Perfect", passed: 40, detentions: 0 },
+      { ...emptyStudent, name: "Perfect", passed: 20, detentions: 0 },
       {
         ...emptyStudent,
         name: "A very long nickname in the frame",
         passed: 0,
         detentions: 99999,
         passStreak: 0,
-        failStreak: 40,
+        failStreak: 20,
         teacher:
           "A favourite teacher whose name takes up a considerable amount of room",
         topic:
@@ -47,7 +47,7 @@ test("all cinematic compositions render with extreme and long optional statistic
       },
     ];
     const sheet = document.createElement("canvas");
-    sheet.width = 1080;
+    sheet.width = 1215;
     sheet.height = variants.length * 480;
     const c = sheet.getContext("2d")!;
     let deterministic = true;
@@ -82,4 +82,46 @@ test("all cinematic compositions render with extreme and long optional statistic
     `test-results/compositions-${info.project.name}.png`,
     Buffer.from(result.image, "base64"),
   );
+});
+test("opening beats stay large and readable after fast and reverse seeks", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const shots = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const { Director } = await import("/kurts-wrapped/src/director.ts");
+    const { emptyStudent } = await import("/kurts-wrapped/src/data.ts");
+    const canvas = document.createElement("canvas");
+    canvas.width = 540;
+    canvas.height = 960;
+    const d = new Director(
+      canvas,
+      { ...emptyStudent, name: "Test" },
+      true,
+      false,
+    );
+    let calls: { word: string; scale: number }[] = [];
+    d.text = new Proxy(d.text, {
+      apply(target, self, args) {
+        const m = d.ctx.getTransform();
+        calls.push({ word: args[0], scale: Math.hypot(m.a, m.b) });
+        return Reflect.apply(target, self, args);
+      },
+    });
+    const result = [
+      { time: 1, word: "20" },
+      { time: 5, word: "ONE" },
+      { time: 3, word: "52" },
+    ].map((x) => {
+      calls = [];
+      d.draw(x.time);
+      return { expected: x.word, actual: calls.find((c) => c.word === x.word) };
+    });
+    d.dispose();
+    return result;
+  });
+  for (const shot of shots) {
+    expect(shot.actual?.word).toBe(shot.expected);
+    expect(shot.actual!.scale).toBeGreaterThan(0.8);
+  }
 });

@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -26,6 +32,7 @@ import {
 import gsap from "gsap";
 import {
   emptyStudent,
+  TOTAL_TESTS,
   example,
   validate,
   rate,
@@ -35,6 +42,7 @@ import {
   type Student,
 } from "./data";
 import { Director, scenesFor } from "./director";
+import { prepareFonts } from "./fonts";
 import { SoundPlayer, soundtrack } from "./audio";
 import {
   cardBlob,
@@ -147,7 +155,7 @@ function HeroArt({ reduced }: { reduced: boolean }) {
         <span>↗ MADE TO BE REPLAYED</span>
       </div>
       <div className="art-bottom">
-        <span>40 TESTS</span>
+        <span>20 TESTS</span>
         <span>∞ PLOT TWISTS</span>
         <span>01—08</span>
       </div>
@@ -199,7 +207,7 @@ function Home({
                 THE RECEIPTS.
               </span>
             </h1>
-            <p className="hero-tag">40 tests. 52 weeks. Questionable sanity.</p>
+            <p className="hero-tag">20 tests. 52 weeks. Questionable sanity.</p>
             <p className="hero-description">
               The passes. The plot twists. The detentions.
               <br />
@@ -230,7 +238,7 @@ function Home({
           <b>✳</b>
           <span>SO IS YOUR WRAPPED</span>
           <b>✳</b>
-          <span>40 TESTS. INFINITE LORE.</span>
+          <span>20 TESTS. INFINITE LORE.</span>
           <b>✳</b>
           <span>THE MATHS WAS PERSONAL</span>
           <b>✳</b>
@@ -349,6 +357,7 @@ function NumberField({
         <input
           aria-label={label}
           type="number"
+          inputMode="numeric"
           min="0"
           max={max}
           step="1"
@@ -400,6 +409,7 @@ function Entry({
             passed: value.passed,
             attempted: value.attempted,
             detentions: value.detentions,
+            rageMode: value.rageMode,
           },
     );
     setErrors(issues);
@@ -500,16 +510,31 @@ function Entry({
                 </div>
                 <details className="attempts">
                   <summary>
-                    Didn’t attempt all 40 tests? <ChevronDown size={16} />
+                    Didn’t attempt all 20 tests? <ChevronDown size={16} />
                   </summary>
                   <NumberField
                     label="Tests attempted"
                     value={value.attempted}
-                    max={40}
+                    max={TOTAL_TESTS}
                     onChange={(v) => set("attempted", v)}
-                    hint="All 40 are assumed attempted unless you change this."
+                    hint="All 20 are assumed attempted unless you change this."
                   />
                 </details>
+                <label className="rage-option">
+                  <input
+                    type="checkbox"
+                    checked={value.rageMode}
+                    onChange={(e) => set("rageMode", e.target.checked)}
+                  />
+                  <span>
+                    <strong>
+                      Kurt rage mode <b>PARODY</b>
+                    </strong>
+                    <small>
+                      Cartoon maths-boss reactions. All shouts are made up.
+                    </small>
+                  </span>
+                </label>
                 <div className="live-maths">
                   <span>THE MATHS SO FAR</span>
                   <div>
@@ -674,6 +699,7 @@ function Entry({
                         passed: value.passed,
                         attempted: value.attempted,
                         detentions: value.detentions,
+                        rageMode: value.rageMode,
                       })
                     }
                   >
@@ -692,6 +718,33 @@ function Entry({
         </p>
       </footer>
     </>
+  );
+}
+function PersonalityRules({
+  student,
+  mobile = false,
+}: {
+  student: Student;
+  mobile?: boolean;
+}) {
+  return (
+    <details className={mobile ? "rules mobile-rules" : "rules"}>
+      <summary>
+        How your title was chosen <ChevronDown size={15} />
+      </summary>
+      <p>{personality(student).rule}</p>
+      <p>
+        Rules are checked in order: 20 passes + zero detentions → Untouchable;
+        20 passes → Final Boss; 20+ detentions → Detention DLC Owner; 90%+
+        passed → Academic Weapon; 10+ passing streak → Locked-In Legend; 75%+
+        passed → Calculator Overlord; 50%+ and 5+ detentions → Mathematical
+        Menace; otherwise → Professional Survivor. No attempts → Next Chapter.
+      </p>
+      <p>
+        Detentions never count as failed tests. Comeback titles require
+        improvement data and are not assigned here.
+      </p>
+    </details>
   );
 }
 function Film({
@@ -774,6 +827,39 @@ function Film({
       prior?.focus();
     };
   }, [exportOpen, busy]);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = stage.current;
+      if (!el) return;
+      if (window.innerWidth > 600) {
+        el.style.removeProperty("--phone-stage-height");
+        return;
+      }
+      const column = el.parentElement!;
+      const controls =
+        column.querySelector(".player-controls")?.getBoundingClientRect()
+          .height ?? 78;
+      const caption =
+        column.querySelector(".player-now")?.getBoundingClientRect().height ??
+        25;
+      const actions =
+        column.querySelector(".mobile-film-actions")?.getBoundingClientRect()
+          .height ?? 48;
+      const top = Math.max(0, el.getBoundingClientRect().top);
+      const viewport = window.visualViewport?.height ?? window.innerHeight;
+      el.style.setProperty(
+        "--phone-stage-height",
+        `${Math.max(220, viewport - top - controls - caption - actions - 25)}px`,
+      );
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("resize", fit);
+    };
+  }, [ready]);
   const scenes = scenesFor(student),
     duration = scenes.reduce((a, s) => a + s.duration, 0),
     current =
@@ -810,26 +896,30 @@ function Film({
     let disposed = false;
     let raf = 0;
     const initialise = async () => {
-      await document.fonts.ready;
+      await prepareFonts();
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
       if (disposed) return;
       const d = new Director(canvas.current!, student, low, reduced);
       director.current = d;
-      d.draw(0);
-      const pcm = await soundtrack(
-        d.duration,
-        d.scenes,
-        student.detentions === 0,
-      );
+      const [pcm] = await Promise.all([
+        soundtrack(d.duration, d.scenes, student.detentions === 0),
+        d.warmup(),
+      ]);
       if (disposed) return;
       await audio.init(pcm);
       if (disposed) return;
+      await audio.play(0);
+      if (disposed) {
+        audio.stop();
+        return;
+      }
       setReady(true);
       baseTime.current = 0;
       startClock.current = performance.now();
       playingRef.current = true;
       setPlaying(true);
-      void audio.play(0);
       let last = 0;
+      let lastRender = -Infinity;
       const frame = () => {
         if (disposed) return;
         if (playingRef.current) {
@@ -839,8 +929,13 @@ function Film({
               : baseTime.current +
                 (performance.now() - startClock.current) / 1000;
           timeRef.current = Math.min(duration, Math.max(0, t));
-          director.current?.draw(timeRef.current);
-          if (performance.now() - last > 65) {
+          const now = performance.now();
+          const fps = director.current?.low ? 30 : 60;
+          if (now - lastRender >= 1000 / fps - 0.5) {
+            director.current?.draw(Math.floor(timeRef.current * fps) / fps);
+            lastRender = now;
+          }
+          if (now - last > 80) {
             setTime(timeRef.current);
             last = performance.now();
           }
@@ -1021,8 +1116,7 @@ function Film({
             <span>THE FILM.</span>
           </h1>
           <p>
-            {student.name}, your {duration}-second main character moment is
-            ready.
+            {student.name}, {duration} seconds of maths lore. Roll it.
           </p>
           <div className="scene-list">
             {scenes.map((s, i) => (
@@ -1038,24 +1132,7 @@ function Film({
               </button>
             ))}
           </div>
-          <details className="rules">
-            <summary>
-              How your title was chosen <ChevronDown size={15} />
-            </summary>
-            <p>{personality(student).rule}</p>
-            <p>
-              Rules are checked in order: 40 passes + zero detentions →
-              Untouchable; 40 passes → Final Boss; 20+ detentions → Detention
-              DLC Owner; 90%+ passed → Academic Weapon; 10+ passing streak →
-              Locked-In Legend; 75%+ passed → Calculator Overlord; 50%+ and 5+
-              detentions → Mathematical Menace; otherwise → Professional
-              Survivor. No attempts → Next Chapter.
-            </p>
-            <p>
-              Detentions never count as failed tests. Comeback titles require
-              improvement data and are not assigned here.
-            </p>
-          </details>
+          <PersonalityRules student={student} />
         </div>
         <div className="player-column">
           <div className="player-stage" ref={stage}>
@@ -1114,7 +1191,25 @@ function Film({
             </button>
           </div>
           <div className="player-now">
-            <span>{current.label.toUpperCase()}</span>
+            <span className="desktop-scene-label">
+              {current.label.toUpperCase()}
+            </span>
+            <select
+              className="mobile-scene-select"
+              aria-label="Jump to scene"
+              value={current.id}
+              disabled={!ready}
+              onChange={(e) => {
+                const scene = scenes.find((x) => x.id === e.target.value);
+                if (scene) seek(scene.start);
+              }}
+            >
+              {scenes.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
             <span>
               {playing ? "NOW ROLLING" : "PAUSED"}{" "}
               <i className={playing ? "rolling" : ""} />
@@ -1181,6 +1276,26 @@ function Film({
                 onChange={(e) => setVolume(Number(e.target.value))}
               />
             </div>
+          </div>
+          <div className="mobile-film-actions">
+            <button
+              className="primary"
+              disabled={!ready}
+              onClick={() => {
+                stop();
+                setExportOpen(true);
+                setError("");
+              }}
+            >
+              <Download size={16} /> Save film
+            </button>
+            <button
+              className="outline"
+              disabled={!ready}
+              onClick={() => void share()}
+            >
+              <Share2 size={16} /> Share
+            </button>
           </div>
         </div>
         <aside className="export-side">
@@ -1250,6 +1365,7 @@ function Film({
               even if playback is muted.
             </small>
           </div>
+          <PersonalityRules student={student} mobile />
           <div className="film-stats">
             <span>{formatRate(student)} PASS RATE</span>
             <span>{student.detentions} DETENTIONS</span>

@@ -1,9 +1,11 @@
+export const TOTAL_TESTS = 20;
 export type CustomStat = { label: string; value: string };
 export type Student = {
   name: string;
   passed: number;
   attempted: number;
   detentions: number;
+  rageMode: boolean;
   passStreak?: number;
   failStreak?: number;
   teacher: string;
@@ -16,8 +18,9 @@ export type Student = {
 export const emptyStudent: Student = {
   name: "",
   passed: 0,
-  attempted: 40,
+  attempted: TOTAL_TESTS,
   detentions: 0,
+  rageMode: true,
   teacher: "",
   topic: "",
   achievement: "",
@@ -31,8 +34,12 @@ export function validate(s: Student) {
   const errors: string[] = [];
   if (!s.name.trim() || s.name.length > 32)
     errors.push("Enter a name or nickname, up to 32 characters.");
-  if (!Number.isInteger(s.attempted) || s.attempted < 0 || s.attempted > 40)
-    errors.push("Tests attempted must be a whole number from 0 to 40.");
+  if (
+    !Number.isInteger(s.attempted) ||
+    s.attempted < 0 ||
+    s.attempted > TOTAL_TESTS
+  )
+    errors.push("Tests attempted must be a whole number from 0 to 20.");
   if (!Number.isInteger(s.passed) || s.passed < 0 || s.passed > s.attempted)
     errors.push(
       "Tests passed must be a whole number between 0 and tests attempted.",
@@ -121,13 +128,13 @@ export function personality(s: Student) {
       title: "The Next Chapter",
       rule: "No tests attempted yet. Your story is still loading.",
     };
-  if (s.passed === 40 && s.detentions === 0)
+  if (s.passed === TOTAL_TESTS && s.detentions === 0)
     return {
       title: "The Untouchable",
-      rule: "All 40 tests passed and zero detentions.",
+      rule: "All 20 tests passed and zero detentions.",
     };
-  if (s.passed === 40)
-    return { title: "The Final Boss", rule: "All 40 scheduled tests passed." };
+  if (s.passed === TOTAL_TESTS)
+    return { title: "The Final Boss", rule: "All 20 scheduled tests passed." };
   if (s.detentions >= 20)
     return {
       title: "The Detention DLC Owner",
@@ -161,10 +168,10 @@ export function personality(s: Student) {
 export function achievements(s: Student) {
   return [
     s.achievement || null,
-    s.passed === 40 ? "Forty out of forty" : null,
+    s.passed === TOTAL_TESTS ? "Twenty out of twenty" : null,
     s.detentions === 0 ? "Clean record" : null,
     (s.passStreak ?? 0) >= 5 ? `${s.passStreak}-test hot streak` : null,
-    s.attempted === 40 ? "Full season completed" : null,
+    s.attempted === TOTAL_TESTS ? "Full season completed" : null,
   ].filter(Boolean) as string[];
 }
 export function details(s: Student): CustomStat[] {
@@ -190,9 +197,9 @@ export function example(): Student {
     {
       ...emptyStudent,
       name: "Alex",
-      passed: 34,
+      passed: 17,
       detentions: 3,
-      passStreak: 12,
+      passStreak: 6,
       topic: "Trigonometry",
       funny: "When the answer was actually C.",
       achievement: "Finally understood quadratics",
@@ -200,16 +207,16 @@ export function example(): Student {
     {
       ...emptyStudent,
       name: "Sam",
-      passed: 40,
+      passed: 20,
       detentions: 0,
-      passStreak: 40,
+      passStreak: 20,
       teacher: "The one who gives hints",
       achievement: "The perfect season",
     },
     {
       ...emptyStudent,
       name: "Riley",
-      passed: 18,
+      passed: 9,
       detentions: 22,
       topic: "Algebra",
       message: "Next year, we lock in.",
@@ -220,8 +227,8 @@ export function example(): Student {
 export const captions = (s: Student) =>
   s.attempted === 0
     ? "Still in the lobby. Next year we queue."
-    : s.passed === 40
-      ? "40/40. Bro left absolutely no crumbs."
+    : s.passed === TOTAL_TESTS
+      ? "20/20. Bro left absolutely no crumbs."
       : s.passed === 0
         ? "This was the training arc. We go again."
         : (rate(s) ?? 0) >= 80
@@ -231,3 +238,6 @@ export const captions = (s: Student) =>
             : "The plot armour was doing overtime.";
 export const formatRate = (s: Student) =>
   rate(s) === null ? "N/A" : `${Number(rate(s)!.toFixed(1))}%`;
+
+export const detentionsPerScheduledTest = (s: Student) =>
+  s.detentions / TOTAL_TESTS;

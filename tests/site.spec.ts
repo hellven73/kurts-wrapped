@@ -23,7 +23,7 @@ test("form validation, deterministic seek, settings, PNG and real video export",
   await page.getByPlaceholder("Name or nickname").fill("William");
   await page
     .getByRole("spinbutton", { name: "Tests passed", exact: true })
-    .fill("40");
+    .fill("20");
   await page.getByRole("button", { name: "Next: add your lore" }).click();
   await page.getByRole("button", { name: "Skip the extras" }).click();
   await expect(page.getByRole("button", { name: "Export film" })).toBeEnabled({

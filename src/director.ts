@@ -2,6 +2,8 @@ import gsap from "gsap";
 import * as THREE from "three";
 import {
   achievements,
+  TOTAL_TESTS,
+  detentionsPerScheduledTest,
   captions,
   details,
   formatRate,
@@ -22,6 +24,7 @@ export function scenesFor(s: Student): Scene[] {
     ["name", "You’re up", 4],
     ["passes", "The receipts", 7],
     ["rate", "Did it math?", 6],
+    ...(s.rageMode ? [["rage", "Kurt rage mode", 4]] : []),
     ["detention", "The plot twist", 7],
     ...(details(s).length
       ? [
@@ -156,6 +159,22 @@ export class Director {
       }
     }
   }
+  async warmup() {
+    if (this.three) {
+      const { renderer, scene, camera } = this.three;
+      try {
+        await renderer.compileAsync(scene, camera);
+        renderer.render(scene, camera);
+      } catch {
+        this.releaseGraphics();
+        this.low = true;
+      }
+    }
+    for (const time of [0, 0.8, 2.8, 0]) {
+      this.draw(time);
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    }
+  }
   sceneAt(t: number) {
     return (
       this.scenes.find((s) => t < s.start + s.duration) ||
@@ -277,6 +296,10 @@ export class Director {
     if (id === "detention") {
       bg = this.student.detentions === 0 ? "#0a2821" : "#211013";
       accent = this.student.detentions === 0 ? "#63e8a0" : "#ed493a";
+    }
+    if (id === "rage") {
+      bg = "#281010";
+      accent = "#ff603a";
     }
     if (id === "recap") {
       bg = "#c7f34c";
@@ -434,14 +457,21 @@ export class Director {
     if (!this.reduced) {
       const settle = ease(u * 2.4);
       const hit = Math.exp(-(u % 2) * 11);
-      const zoom =
-        1 +
-        (1 - settle) * 0.5 +
-        hit * 0.018 +
-        Math.min(u / scene.duration, 1) * 0.035;
+      const opening = scene.id === "intro";
+      const zoom = opening
+        ? 1.03 + 0.07 * (1 - ease(u / 1.2)) + hit * 0.004
+        : 1 +
+          (1 - settle) * 0.5 +
+          hit * 0.018 +
+          Math.min(u / scene.duration, 1) * 0.035;
       c.translate(270, 440);
       c.rotate(
-        (1 - settle) * (this.scenes.indexOf(scene) % 2 ? 0.065 : -0.065) +
+        (1 - settle) *
+          (scene.id === "intro"
+            ? 0
+            : this.scenes.indexOf(scene) % 2
+              ? 0.065
+              : -0.065) +
           Math.sin(u * 0.6) * 0.006,
       );
       c.scale(zoom + exit * 0.5, zoom + exit * 0.5);
@@ -483,22 +513,22 @@ export class Director {
       120,
     );
     if (scene.id === "intro") {
-      const k = Math.min(2, Math.floor(u / 1.2));
+      const k = Math.min(2, Math.floor(u / 2));
       const local = u - k * 2;
       const intro = [
-        ["40", "TESTS."],
+        [String(TOTAL_TESTS), "TESTS."],
         ["52", "WEEKS."],
         ["ONE", "UNFORGETTABLE YEAR."],
       ][k];
       this.mesh(mt, 420, 1.2);
       c.save();
-      c.translate(270, 450);
+      const arrival = ease(local / 0.8);
+      c.translate(270, 450 + (this.reduced ? 0 : (1 - arrival) * 55));
       if (!this.reduced) {
         c.rotate(
-          (1 - ease(local * 2)) * (k % 2 ? 0.28 : -0.28) +
-            Math.sin(mt * 0.7) * 0.025,
+          (1 - arrival) * (k % 2 ? 0.07 : -0.07) + Math.sin(mt * 0.7) * 0.012,
         );
-        c.scale(0.12 + 0.88 * ease(local * 2), 0.12 + 0.88 * ease(local * 2));
+        c.scale(0.78 + 0.22 * arrival, 0.78 + 0.22 * arrival);
       }
       this.text(
         intro[0],
@@ -521,7 +551,7 @@ export class Director {
         460,
       );
       c.restore();
-      this.label("40 tests. 52 weeks. Questionable sanity.", 790);
+      this.label(`${TOTAL_TESTS} tests. 52 weeks. Questionable sanity.`, 790);
       this.particles(mt, "#c6f64d");
       if (!this.reduced)
         this.tape(
@@ -603,14 +633,14 @@ export class Director {
       );
       this.text("TESTS PASSED", 270, 595, 67, ink);
       this.label(
-        `OUT OF ${s.attempted} ATTEMPTED · ${40 - s.attempted} NOT ATTEMPTED`,
+        `OUT OF ${s.attempted} ATTEMPTED · ${TOTAL_TESTS - s.attempted} NOT ATTEMPTED`,
         670,
         ink,
       );
       this.paragraph(captions(s), 270, 745, 23, ink);
       this.particles(mt, "#5930c9", true);
       if (u > 1.5) {
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < TOTAL_TESTS; i++) {
           const seen = this.reduced ? 1 : ease((u - 1.5 - i * 0.012) * 3);
           c.save();
           c.globalAlpha = (i < s.attempted ? 0.65 : 0.15) * seen;
@@ -690,6 +720,100 @@ export class Director {
           1.5,
         );
       }
+    } else if (scene.id === "rage") {
+      const phase = Math.min(2, Math.floor(u / 1.25)),
+        local = u - phase * 1.25;
+      const shouts = [
+        ["SHOW YOUR", "WORKING!"],
+        ["STUPID", "MISTAKE!"],
+        ["CHECK IT.", "AGAIN."],
+      ][phase];
+      c.fillStyle = "#ff653b";
+      c.fillRect(0, 95, 540, 42);
+      this.text(
+        "FICTIONAL MATHS-BOSS PARODY",
+        270,
+        116,
+        13,
+        "#211014",
+        "center",
+        "Space Grotesk Variable",
+      );
+      this.text("KURT RAGE MODE", 270, 205, 72, "#ffb782");
+      c.save();
+      c.translate(270, 380);
+      if (!this.reduced) {
+        c.rotate(Math.sin(u * 18) * 0.025);
+        c.scale(
+          1 + Math.exp(-local * 10) * 0.2,
+          1 + Math.exp(-local * 10) * 0.2,
+        );
+      }
+      const glow = c.createRadialGradient(0, 0, 10, 0, 0, 180);
+      glow.addColorStop(0, "#f4783e70");
+      glow.addColorStop(1, "#ff653b00");
+      c.fillStyle = glow;
+      c.fillRect(-180, -180, 360, 360);
+      c.fillStyle = "#f8a958";
+      c.beginPath();
+      c.moveTo(-105, -95);
+      c.lineTo(94, -112);
+      c.lineTo(118, 45);
+      c.lineTo(0, 120);
+      c.lineTo(-108, 50);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "#211014";
+      c.lineWidth = 12;
+      c.lineCap = "square";
+      c.beginPath();
+      c.moveTo(-75, -47);
+      c.lineTo(-22, -24);
+      c.moveTo(22, -24);
+      c.lineTo(75, -47);
+      c.stroke();
+      c.fillStyle = "#211014";
+      c.fillRect(-63, -14, 31, 17);
+      c.fillRect(32, -14, 31, 17);
+      c.beginPath();
+      c.ellipse(
+        0,
+        60,
+        43,
+        this.reduced ? 26 : 20 + Math.abs(Math.sin(u * 19)) * 18,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      c.fill();
+      c.fillStyle = "#fff1cc";
+      c.fillRect(-28, 38, 56, 8);
+      c.restore();
+      c.save();
+      c.translate(270, 620);
+      const hit = this.reduced ? 1 : 0.7 + 0.3 * ease(local * 5);
+      c.scale(hit, hit);
+      if (!this.reduced)
+        c.rotate((1 - ease(local * 4)) * (phase % 2 ? 0.14 : -0.14));
+      shouts.forEach((line, i) => {
+        this.text(line, 3, i * 91 + 4, 106, "#7d231d");
+        this.text(line, 0, i * 91, 106, "#f9eee2");
+      });
+      c.restore();
+      this.label("MADE-UP SHOUTS. CARTOON BOSS ENERGY.", 820, "#e5ac8e");
+      if (!this.reduced) {
+        this.speedLines(local, "#ff9b58");
+        this.shockwave(local, "#ff9b58");
+        this.particles(mt, "#ff7854", true);
+        this.tape(
+          "RAGE MODE / PARODY / RAGE MODE",
+          mt,
+          880,
+          "#211014",
+          "#ff9b58",
+          -0.04,
+        );
+      }
     } else if (scene.id === "detention") {
       const zero = s.detentions === 0;
       const drop = 2;
@@ -708,6 +832,10 @@ export class Director {
         }
         this.label("ABOUT THOSE DETENTIONS…", 760, "#b1a6b6");
       } else {
+        if (!this.reduced && v < 1.2) {
+          this.shockwave(v, zero ? "#c7fa4c" : "#ff765e");
+          this.speedLines(v, zero ? "#c7fa4c" : "#ff765e");
+        }
         if (!this.reduced && v < 0.5)
           c.translate(
             Math.sin(v * 80) * 7 * (1 - v * 2),
@@ -736,7 +864,10 @@ export class Director {
           710,
           24,
         );
-        this.label(`${(s.detentions / 40).toFixed(2)} PER SCHEDULED TEST`, 820);
+        this.label(
+          `${detentionsPerScheduledTest(s).toFixed(2)} PER SCHEDULED TEST`,
+          820,
+        );
         this.particles(v, zero ? "#baff77" : "#ff7865", true);
         if (!this.reduced)
           this.tape(
@@ -982,8 +1113,7 @@ export class Director {
     this.card();
     c.restore();
   }
-  dispose() {
-    this.tl.kill();
+  releaseGraphics() {
     if (this.three) {
       this.three.knot.geometry.dispose();
       (this.three.knot.material as THREE.Material).dispose();
@@ -991,6 +1121,11 @@ export class Director {
       (this.three.halo.material as THREE.Material).dispose();
       this.three.renderer.dispose();
       this.three.renderer.forceContextLoss();
+      this.three = undefined;
     }
+  }
+  dispose() {
+    this.tl.kill();
+    this.releaseGraphics();
   }
 }

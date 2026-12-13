@@ -12,6 +12,7 @@ export async function soundtrack(
   const detention = scenes.find((x) => x.id === "detention")!.start;
   const results = scenes.find((x) => x.id === "passes")!.start;
   const title = scenes.find((x) => x.id === "personality")!.start;
+  const rage = scenes.find((x) => x.id === "rage");
   const notes = [55, 55, 65.406, 73.416, 55, 82.407, 73.416, 65.406];
   for (let base = 0; base < samples.length; base += SR) {
     for (let i = base; i < Math.min(samples.length, base + SR); i++) {
@@ -93,6 +94,14 @@ export async function soundtrack(
         at >= 0 && at < 1
           ? Math.sin(t * Math.PI * 2 * 41.2) * Math.exp(-at * 4) * 0.22
           : 0;
+      const rt = rage ? t - rage.start : -1;
+      const rageHit =
+        rt >= 0 && rt < rage!.duration
+          ? (Math.sin(t * 2 * Math.PI * 62) +
+              Math.sin(t * 2 * Math.PI * 91) * 0.35) *
+            Math.exp(-(rt % 1.25) * 13) *
+            0.16
+          : 0;
       const build = Math.min(1, 0.55 + t / 9);
       samples[i] =
         Math.tanh(
@@ -102,7 +111,8 @@ export async function soundtrack(
             achievement +
             whoosh +
             riser +
-            braam) *
+            braam +
+            rageHit) *
             1.2,
         ) *
         fade *
@@ -137,13 +147,16 @@ export class SoundPlayer {
     this.source = this.ctx.createBufferSource();
     this.source.buffer = this.buffer;
     this.source.connect(this.gain!);
-    this.started = this.ctx.currentTime;
+    this.started = this.ctx.currentTime + 0.06;
     this.offset = offset;
-    this.source.start(0, Math.min(offset, this.buffer.duration - 0.001));
+    this.source.start(
+      this.started,
+      Math.min(offset, this.buffer.duration - 0.001),
+    );
   }
   time() {
     return this.ctx
-      ? this.offset + this.ctx.currentTime - this.started
+      ? Math.max(this.offset, this.offset + this.ctx.currentTime - this.started)
       : this.offset;
   }
   stop() {

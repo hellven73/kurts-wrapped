@@ -39,7 +39,7 @@ test("1080 by 1920 WebCodecs render has animated video and an audio track", asyn
     canvas.height = 1920;
     const director = new Director(
       canvas,
-      { ...emptyStudent, name: "Full HD", passed: 40 },
+      { ...emptyStudent, name: "Full HD", passed: 20 },
       false,
       false,
     );
