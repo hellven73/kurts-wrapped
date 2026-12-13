@@ -10,11 +10,7 @@ test("soundtrack needs no speech assets", async ({ page }) => {
       throw new Error("Unexpected speech request");
     };
     try {
-      const pcm = await soundtrack(
-        31,
-        scenesFor({ ...emptyStudent, rageMode: true }),
-        false,
-      );
+      const pcm = await soundtrack(31, scenesFor(emptyStudent), false);
       return pcm.length === 31 * 44100;
     } finally {
       window.fetch = fetch;

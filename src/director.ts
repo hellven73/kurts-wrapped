@@ -1,4 +1,3 @@
-import { BOSS_DURATION, bossCue, bossEnergy } from "./boss";
 import gsap from "gsap";
 import * as THREE from "three";
 import {
@@ -27,7 +26,7 @@ export function scenesFor(s: Student): Scene[] {
     ["name", "You’re up", 4],
     ["passes", "Your test run", 7],
     ["rate", "Did it math?", 6],
-    ...(s.rageMode ? [["rage", "Kurt rage mode", BOSS_DURATION]] : []),
+
     ["detention", "The plot twist", 7],
     ...(details(s).length
       ? [
@@ -342,10 +341,6 @@ export class Director {
     if (id === "detention") {
       bg = this.student.detentions === 0 ? "#0a2821" : "#211013";
       accent = this.student.detentions === 0 ? "#63e8a0" : "#ed493a";
-    }
-    if (id === "rage") {
-      bg = "#281010";
-      accent = "#ff603a";
     }
     if (id === "recap") {
       bg = "#c7f34c";
@@ -767,97 +762,6 @@ export class Director {
               .toString(16)
               .padStart(2, "0"),
           1.5,
-        );
-      }
-    } else if (scene.id === "rage") {
-      const cue = bossCue(u),
-        phase = Math.max(0, Math.floor(cue.offset)),
-        local = Math.max(0, u - cue.offset);
-      const shouts = cue.caption;
-      c.fillStyle = "#ff653b";
-      c.fillRect(0, 95, 540, 42);
-      this.text(
-        "FICTIONAL MATHS-BOSS PARODY",
-        270,
-        116,
-        13,
-        "#211014",
-        "center",
-        "Space Grotesk Variable",
-      );
-      this.text("KURT RAGE MODE", 270, 205, 72, "#ffb782");
-      c.save();
-      c.translate(270, 380);
-      if (!this.reduced) {
-        c.rotate(Math.sin(u * 18) * 0.025);
-        c.scale(
-          1 + Math.exp(-local * 10) * 0.2,
-          1 + Math.exp(-local * 10) * 0.2,
-        );
-      }
-      const glow = c.createRadialGradient(0, 0, 10, 0, 0, 180);
-      glow.addColorStop(0, "#f4783e70");
-      glow.addColorStop(1, "#ff653b00");
-      c.fillStyle = glow;
-      c.fillRect(-180, -180, 360, 360);
-      c.fillStyle = "#f8a958";
-      c.beginPath();
-      c.moveTo(-105, -95);
-      c.lineTo(94, -112);
-      c.lineTo(118, 45);
-      c.lineTo(0, 120);
-      c.lineTo(-108, 50);
-      c.closePath();
-      c.fill();
-      c.strokeStyle = "#211014";
-      c.lineWidth = 12;
-      c.lineCap = "square";
-      c.beginPath();
-      c.moveTo(-75, -47);
-      c.lineTo(-22, -24);
-      c.moveTo(22, -24);
-      c.lineTo(75, -47);
-      c.stroke();
-      c.fillStyle = "#211014";
-      c.fillRect(-63, -14, 31, 17);
-      c.fillRect(32, -14, 31, 17);
-      c.beginPath();
-      c.ellipse(
-        0,
-        60,
-        43,
-        this.reduced ? 26 : 12 + bossEnergy(u) * 30,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      c.fill();
-      c.fillStyle = "#fff1cc";
-      c.fillRect(-28, 38, 56, 8);
-      c.restore();
-      c.save();
-      c.translate(270, 620);
-      const hit = this.reduced ? 1 : 0.7 + 0.3 * ease(local * 5);
-      c.scale(hit, hit);
-      if (!this.reduced)
-        c.rotate((1 - ease(local * 4)) * (phase % 2 ? 0.14 : -0.14));
-      shouts.forEach((line, i) => {
-        this.text(line, 3, i * 91 + 4, 106, "#7d231d");
-        this.text(line, 0, i * 91, 106, "#f9eee2");
-      });
-      c.restore();
-      this.label("MADE-UP SHOUTS. CARTOON BOSS ENERGY.", 820, "#e5ac8e");
-      if (!this.reduced) {
-        this.speedLines(local, "#ff9b58");
-        this.shockwave(local, "#ff9b58");
-        this.particles(mt, "#ff7854", true);
-        this.tape(
-          "RAGE MODE / PARODY / RAGE MODE",
-          mt,
-          880,
-          "#211014",
-          "#ff9b58",
-          -0.04,
         );
       }
     } else if (scene.id === "detention") {

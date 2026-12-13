@@ -1,4 +1,3 @@
-import { BOSS_DURATION } from "../src/boss";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -116,19 +115,12 @@ test("achievements and personality use supplied evidence", () => {
   );
 });
 
-test("parody mode is explicit and does not alter academic statistics", () => {
-  const plain = { ...base, rageMode: false };
-  const parody = { ...base, rageMode: true };
-  assert.equal(rate(plain), rate(parody));
-  assert.deepEqual(achievements(plain), achievements(parody));
-  assert.equal(personality(plain).title, personality(parody).title);
+test("retired rage data cannot add a scene", () => {
+  const legacy = { ...base, rageMode: true };
+  assert.deepEqual(scenesFor(legacy), scenesFor(base));
   assert.equal(
-    scenesFor(plain).some((x) => x.id === "rage"),
+    scenesFor(legacy).some((x) => x.id === "rage"),
     false,
-  );
-  assert.equal(
-    scenesFor(parody).find((x) => x.id === "rage")?.duration,
-    BOSS_DURATION,
   );
 });
 

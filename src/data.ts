@@ -6,7 +6,6 @@ export type Student = {
   passed: number;
   attempted: number;
   detentions: number;
-  rageMode: boolean;
   music?: MusicStyle;
   passStreak?: number;
   failStreak?: number;
@@ -22,7 +21,6 @@ export const emptyStudent: Student = {
   passed: 0,
   attempted: TOTAL_TESTS,
   detentions: 0,
-  rageMode: true,
   music: "trailer",
   teacher: "",
   topic: "",

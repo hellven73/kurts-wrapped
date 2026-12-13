@@ -21,7 +21,7 @@ Vite serves `/kurts-wrapped/`. GitHub Actions builds and deploys `main` to GitHu
 
 One deterministic Canvas 2D renderer drives preview and export. A paused GSAP timeline controls quick scene entrances, whip zooms, iris cuts, staggered shutter wipes and foreground camera transformations; Three.js renders a lit metallic torus knot and wireframe halo into the same canvas. Seeded particles, animated typography, percentage arcs, procedural symbols, beat envelopes and scene wipes use absolute timeline time. Seeking produces the same frame. Reduced motion removes camera transforms, rotation, particles and shake; low-power mode replaces WebGL geometry with mathematical vector rings.
 
-The film lasts 44 seconds without the parody round, 48 seconds with it, and up to 66 seconds with optional details. Every extra is included across up to four rotating detail panels, with 4.5 seconds per panel and at least five seconds for optional details. The scene order and duration define the soundtrack’s silence and drop. The original 120 BPM electronic soundtrack is synthesised locally as PCM: kick, snare, hats, bass, arpeggio and impact effects. No sampled songs or third-party recordings are used.
+The film lasts 44 seconds, and up to 62 seconds with optional details. Every extra is included across up to four rotating detail panels, with 4.5 seconds per panel and at least five seconds for optional details. The scene order and duration define the soundtrack’s silence and drop. The original 120 BPM electronic soundtrack is synthesised locally as PCM: kick, snare, hats, bass, arpeggio and impact effects. No sampled songs or third-party recordings are used.
 
 ## Export
 
@@ -53,11 +53,9 @@ No improvement data is collected, so Comeback Merchant is never assigned. Achiev
 
 Fonts are self-hosted via Fontsource (Inter, Space Grotesk and Bebas Neue, SIL Open Font License). React, Vite, Three.js, Lucide, TypeScript and the muxers retain their respective upstream open-source licences. GSAP is free to use under its Standard License. No commercial songs, API keys or paid dependencies.
 
-## Phone layout and parody mode
+## Phone layout
 
 The phone player prioritises the film: compact header, native scene selector, viewport-fitted vertical canvas, touch-sized transport buttons, quick Save/Share actions and a bottom-sheet export dialog. Resize and visual viewport changes update the film’s height. Inputs use at least 16px text on phones to avoid focus zoom.
-
-Kurt rage mode is an optional, clearly labelled fictional maths-boss parody. Its cartoon reactions and invented shout text are not real quotes or claims about a teacher. The “stupid mistake” joke targets a mathematical mistake, never a student’s intelligence. The label stays visible inside exported video.
 
 ## Smooth opening
 
@@ -67,11 +65,11 @@ Playback waits for explicit font loads, shader compilation, glyph rendering and 
 
 Caveat is a self-hosted handwriting font used sparingly for short margin notes, personal memories and the closing message. Bold type remains on the numbers and controls. The same loaded font is used in preview, video export and PNG cards. Notes use the student’s own nickname, reported streak, hardest topic, favourite teacher and personal message where present; no new statistics or teacher quotes are generated.
 
-## Sound and spoken parody
+## Sound
 
 The soundtrack is original deterministic DSP: four-chord synth pads, syncopated bass, plucks, echo, layered drums, risers and impact sounds. All preview and video export paths consume the same mixed PCM.
 
-The fictional boss sequence uses animated text and sound effects only. Spoken voice and packaged speech assets have been removed. Preview and exports contain the selected procedural music and effects.
+The former rage sequence, its toggle, character, captions and dedicated sound effects have been removed. No speech assets are packaged. Preview and exports contain the selected procedural music and effects.
 
 ## Music choices
 

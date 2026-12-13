@@ -1,12 +1,12 @@
 import { test, expect } from "@playwright/test";
-test("phone player fits the viewport, scene jumping and parody opt-out work", async ({
+test("phone player fits the viewport and scene jumping works", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "mobile");
   await page.goto("./");
   await page.getByRole("button", { name: "Make my Wrapped" }).click();
   await page.getByPlaceholder("Name or nickname").fill("Phone test");
-  await expect(page.getByLabel(/Kurt rage mode/)).toBeChecked();
+  await expect(page.getByLabel(/Kurt rage mode/)).toHaveCount(0);
   await page.getByRole("button", { name: "Next: personal details" }).click();
   await page.getByRole("button", { name: "Skip the extras" }).click();
   await expect(
@@ -36,17 +36,16 @@ test("phone player fits the viewport, scene jumping and parody opt-out work", as
   expect(
     Math.abs(bounds.stageWidth / bounds.stageHeight - 9 / 16),
   ).toBeLessThan(0.003);
-  await page.getByLabel("Jump to scene").selectOption("rage");
+  await page.getByLabel("Jump to scene").selectOption("detention");
   await page.getByRole("slider", { name: "Film timeline" }).fill("24");
   await page.screenshot({
-    path: "../verification/mobile-rage-player.png",
+    path: "../verification/mobile-clean-player.png",
     fullPage: true,
   });
   await page.getByRole("button", { name: "Save film", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Close export" }).click();
   await page.getByRole("button", { name: "Edit my numbers" }).click();
-  await page.getByLabel(/Kurt rage mode/).uncheck();
   await page.getByRole("button", { name: "Next: personal details" }).click();
   await page.getByRole("button", { name: "Skip the extras" }).click();
   await expect(

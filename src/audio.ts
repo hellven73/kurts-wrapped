@@ -15,7 +15,6 @@ export async function soundtrack(
   const results = scenes.find((x) => x.id === "passes")!.start;
   const title = scenes.find((x) => x.id === "personality")!.start;
   const recap = scenes.find((x) => x.id === "recap")?.start ?? duration;
-  const rage = scenes.find((x) => x.id === "rage");
   const roots = [41.2034, 32.7032, 49, 36.7081];
   const intervals = [
     [0, 3, 7],
@@ -145,9 +144,6 @@ export async function soundtrack(
       const ct = t - results;
       if (ct >= 0 && ct < 1.2)
         effects += fizz * Math.exp(-(ct % 0.08) * 100) * 0.05;
-      const rt = rage ? t - rage.start : -1;
-      if (rt >= 0 && rt < rage!.duration)
-        effects += Math.sin(t * tau * 62) * Math.exp(-(rt % 1.25) * 13) * 0.1;
       const build = t % 8 > 7 ? fizz * 0.025 * ((t % 8) - 7) : 0;
       const fade = Math.max(0, Math.min(1, t / 0.25, (duration - t) / 1.2));
       const cowbell =

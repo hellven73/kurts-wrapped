@@ -394,7 +394,7 @@ function Entry({
             passed: value.passed,
             attempted: value.attempted,
             detentions: value.detentions,
-            rageMode: value.rageMode,
+
             music: value.music,
           },
     );
@@ -515,21 +515,6 @@ function Entry({
                   value={value.music ?? "trailer"}
                   onChange={(v) => set("music", v)}
                 />
-                <label className="rage-option">
-                  <input
-                    type="checkbox"
-                    checked={value.rageMode}
-                    onChange={(e) => set("rageMode", e.target.checked)}
-                  />
-                  <span>
-                    <strong>
-                      Kurt rage mode <b>PARODY</b>
-                    </strong>
-                    <small>
-                      Cartoon maths-boss reactions. All shouts are made up.
-                    </small>
-                  </span>
-                </label>
                 <div className="live-maths">
                   <span>THE MATHS SO FAR</span>
                   <div>
@@ -698,7 +683,7 @@ function Entry({
                         passed: value.passed,
                         attempted: value.attempted,
                         detentions: value.detentions,
-                        rageMode: value.rageMode,
+
                         music: value.music,
                       })
                     }
