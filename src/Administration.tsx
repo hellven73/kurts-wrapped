@@ -18,7 +18,10 @@ export function Administration() {
     [confirmDelete, setConfirmDelete] = useState<string | null>(null),
     [notice, setNotice] = useState(""),
     [revision, setRevision] = useState(0);
-  const requestVersion = useRef(0);
+  const requestVersion = useRef(0),
+    pendingReads = useRef(0),
+    busyRef = useRef(false);
+  busyRef.current = busy;
   const clear = () => {
     requestVersion.current++;
     setToken("");
@@ -56,10 +59,17 @@ export function Administration() {
     const version = ++requestVersion.current;
     const timer = setTimeout(() => {
       setBusy(true);
+      pendingReads.current++;
       void adminRequest("admin-list", token, { page, query })
         .then((r) => {
           if (live && version === requestVersion.current) {
             setRows(r.rows);
+            setSelected((previous) =>
+              previous
+                ? (r.rows.find((row: AdminRow) => row.id === previous.id) ??
+                  previous)
+                : null,
+            );
             setTotal(r.total);
             setError("");
           }
@@ -68,6 +78,7 @@ export function Administration() {
           if (live) fail(e);
         })
         .finally(() => {
+          pendingReads.current--;
           if (live) setBusy(false);
         });
     }, 250);
@@ -87,6 +98,14 @@ export function Administration() {
     );
     return () => clearTimeout(timeout);
   }, [token, expiry]);
+  useEffect(() => {
+    if (!token) return;
+    const timer = setInterval(() => {
+      if (!document.hidden && !busyRef.current && pendingReads.current === 0)
+        setRevision((n) => n + 1);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [token]);
   const logout = async () => {
     const old = token;
     clear();

@@ -12,10 +12,10 @@ export async function soundtrack(
 ) {
   const perfect = scenes.find((x) => x.id === "perfect");
   const samples = new Float32Array(Math.ceil(duration * SR));
-  const detention = scenes.find((x) => x.id === "detention")!.start;
+  const detention = scenes.find((x) => x.id === "detention")?.start ?? Infinity;
   const results =
     scenes.find((x) => x.id === "passes")?.start ?? perfect?.start ?? 0;
-  const title = scenes.find((x) => x.id === "personality")!.start;
+  const title = scenes.find((x) => x.id === "personality")?.start ?? Infinity;
   const recap = scenes.find((x) => x.id === "recap")?.start ?? duration;
   const roots = [41.2034, 32.7032, 49, 36.7081];
   const intervals = [

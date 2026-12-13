@@ -62,11 +62,15 @@ test("published links open in a fresh browser context and revocation removes the
   const other = await fresh.newPage();
   await other.goto(`http://127.0.0.1:5173/kurts-wrapped/#id=${id}`);
   await expect(other.getByRole("heading", { level: 1 })).toHaveText(
-    "Shared test",
+    "Shared test’s year.",
   );
   await expect(other.getByText("Detentions", { exact: true })).toHaveCount(0);
-  await other.getByRole("button", { name: "Replay shared highlights" }).click();
-  await expect(other.locator(".shared-highlight")).toBeVisible();
+  await other.getByRole("button", { name: "Replay shared Wrapped" }).click();
+  await expect(
+    other.getByRole("img", {
+      name: "Animated film of the student's selected shared results",
+    }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Revoke result link", exact: true })
     .click();

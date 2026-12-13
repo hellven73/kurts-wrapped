@@ -78,3 +78,7 @@ Choose Trailer, Phonk or Chill in the entry form or switch tracks in the player.
 ## Social cards
 
 The share studio exports 1080×1080, 1080×1920 and 1200×630 PNGs in two designs, with personality-specific compositions. Detentions are excluded by default. The website has generic Open Graph metadata and a branded PNG cover. Per-result previews require the optional Worker in the setup guide. Private administrator records are never included in public result responses.
+
+## Shared film playback
+
+Published result links open a muted autoplay film with play/pause, replay, scrubbing, scene skipping, fullscreen and sound controls. The public renderer uses only the published DTO; it never looks up private administrator records or substitutes hidden detention counts. Missing fields omit their scenes. Visitors can download a card or create their own Wrapped.

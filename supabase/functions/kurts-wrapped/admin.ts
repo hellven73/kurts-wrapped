@@ -200,7 +200,7 @@ export async function recordAction(
       if (r.error) throw r.error;
       return json({ signedOut: true });
     }
-    if (!(await gate("admin-read:" + tokenHash, 900, 300)))
+    if (!(await gate("admin-read:" + tokenHash, 900, 600)))
       return json(
         { error: "Too many admin requests. Try again shortly." },
         429,

@@ -6,11 +6,12 @@ Open https://hellven73.github.io/kurts-wrapped/administration and use the passwo
 
 Students can select **Save my results for the site owner** before starting. It is unchecked by default. This stores their entered name or nickname, passed and attempted tests, detentions, optional streaks and written answers, custom statistics, and selected soundtrack, motion, volume, video-export and share-card settings. The consent version and timestamps are recorded. Example films and read-only shared results are excluded. Browsing and typing alone do not create private records.
 
-One private record per browser removal key and edition is updated when selected settings change, using a short debounce. Private saved records are separate from voluntarily published links. Students can remove their private record from the player. Public link revocation remains a separate control. Clearing the browser's storage loses its private removal capability; the site owner can still locate and delete the record by name in administration.
+One private record per browser removal key and edition is updated when selected settings change, as soon as the preview opens. Subsequent option changes use a short debounce. Private saved records are separate from voluntarily published links. Students can remove their private record from the player. Public link revocation remains a separate control. Clearing the browser's storage loses its private removal capability; the site owner can still locate and delete the record by name in administration.
 
 ## Admin controls
 
 - Search entered names and nicknames.
+- See new records and changed answers automatically while the panel is open; it refreshes every two seconds.
 - View full answers, custom statistics and saved choices.
 - View computed pass percentages, personality and achievements.
 - Export the filtered results as CSV. Formula-like text is neutralised before CSV export.

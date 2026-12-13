@@ -5,6 +5,7 @@ test("admin route requires a backend session and safely renders names and privat
   const endpoint = "**/functions/v1/kurts-wrapped";
   let authenticated = false,
     deleted = false;
+  let listReads = 0;
   const row = {
     id: "91c187cb-0443-4e09-9fc4-761b99bc0180",
     edition: 2026,
@@ -45,10 +46,12 @@ test("admin route requires a backend session and safely renders names and privat
         status: 401,
         json: { error: "Sign in to view student records." },
       });
-    if (b.action === "admin-list")
+    if (b.action === "admin-list") {
+      listReads++;
       return route.fulfill({
         json: { rows: deleted ? [] : [row], total: deleted ? 0 : 1 },
       });
+    }
     if (b.action === "admin-delete") {
       deleted = true;
       return route.fulfill({ json: { deleted: true } });
@@ -74,6 +77,7 @@ test("admin route requires a backend session and safely renders names and privat
     page.getByRole("heading", { name: "Student results." }),
   ).toBeVisible();
   await expect(page.getByRole("rowheader")).toHaveText(row.payload.name);
+  await expect.poll(() => listReads, { timeout: 5000 }).toBeGreaterThan(1);
   await expect(page.locator("tbody img")).toHaveCount(0);
   await page.getByRole("button", { name: "View record" }).click();
   await expect(page.getByText("Algebra", { exact: true })).toBeVisible();

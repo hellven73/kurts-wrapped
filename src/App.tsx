@@ -852,10 +852,11 @@ function Film({
     () => ({ ...student, music }),
     [student, music],
   );
+  const initialRecordSave = useRef(false);
   useEffect(() => {
     if (!recordConsent || demo || readOnly) return;
     let live = true;
-    const timer = setTimeout(() => {
+    const commit = () => {
       setRecordStatus("Saving your private record…");
       void saveResponse(sharingStudent, {
         ...recordChoices,
@@ -878,10 +879,15 @@ function Film({
         .catch((e) => {
           if (live) setRecordStatus(e.message);
         });
-    }, 800);
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (!initialRecordSave.current) {
+      initialRecordSave.current = true;
+      commit();
+    } else timer = setTimeout(commit, 800);
     return () => {
       live = false;
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
     };
   }, [
     recordConsent,
@@ -1503,13 +1509,24 @@ function Film({
           >
             Save test summary as PNG <ArrowUpRight size={17} />
           </button>
-          <button
-            className="text-button share-button"
-            disabled={!ready || musicBusy}
-            onClick={() => void share()}
-          >
-            <Share2 size={17} /> Share your Wrapped
-          </button>
+          <div className="film-secondary-actions">
+            <button
+              className="text-button share-button"
+              disabled={!ready || musicBusy}
+              onClick={() => void share()}
+            >
+              <Share2 size={17} /> Share your Wrapped
+            </button>
+            <button
+              className="text-button"
+              aria-label="Replay my Wrapped"
+              disabled={!ready || musicBusy}
+              onClick={() => void play(0)}
+            >
+              <RotateCcw size={16} />
+              Replay
+            </button>
+          </div>
           {!readOnly && (
             <button
               className="text-button social-jump"
@@ -1595,14 +1612,6 @@ function Film({
               {recordStatus}
             </p>
           )}
-          <button className="text-button" onClick={() => void play(0)}>
-            Replay my Wrapped
-          </button>
-          <div className="film-stats">
-            <span>{formatRate(student)} PASS RATE</span>
-            <span>{student.detentions} DETENTIONS</span>
-            <span>{achievements(student).length} ACHIEVEMENTS</span>
-          </div>
         </aside>
       </main>
       <Footer reduced={reduced} setReduced={setReduced} />
@@ -1785,10 +1794,6 @@ function WrappedApp() {
           history.replaceState(null, "", location.pathname);
           setReadOnly(false);
           setPage("entry");
-        }}
-        onReplay={(s) => {
-          setReadOnly(true);
-          start(s);
         }}
       />
     );
