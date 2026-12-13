@@ -97,7 +97,7 @@ test("timeline stays within requested length and skips absent optional informati
       Boolean(s.teacher),
     );
     const total = scenes.at(-1)!.start + scenes.at(-1)!.duration;
-    assert.ok(total >= 60 && total <= 90);
+    assert.ok(total >= 44 && total <= 62);
     for (let i = 1; i < scenes.length; i++)
       assert.equal(
         scenes[i].start,

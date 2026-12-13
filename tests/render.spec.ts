@@ -67,7 +67,7 @@ test("all cinematic compositions render with extreme and long optional statistic
         c.drawImage(canvas, i * 135, row * 480, 135, 240);
         if (scene.id === "details") {
           for (let j = 0; j < 4; j++) {
-            d.draw(scene.start + j * 3 + 1.2);
+            d.draw(scene.start + j * (scene.duration / 4) + 1.2);
             c.drawImage(canvas, j * 270, row * 480 + 240, 135, 240);
           }
         }

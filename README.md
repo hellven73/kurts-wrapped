@@ -19,9 +19,9 @@ Vite serves `/kurts-wrapped/`. GitHub Actions builds and deploys `main` to GitHu
 
 ## Film architecture
 
-One deterministic Canvas 2D renderer drives preview and export. A paused GSAP timeline controls scene entrances and transformations; Three.js renders a lit metallic torus knot and wireframe halo into the same canvas. Seeded particles, animated typography, percentage arcs, procedural symbols, beat envelopes and scene wipes use absolute timeline time. Seeking produces the same frame. Reduced motion removes camera transforms, rotation, particles and shake; low-power mode replaces WebGL geometry with mathematical vector rings.
+One deterministic Canvas 2D renderer drives preview and export. A paused GSAP timeline controls quick scene entrances, whip zooms, iris cuts, staggered shutter wipes and foreground camera transformations; Three.js renders a lit metallic torus knot and wireframe halo into the same canvas. Seeded particles, animated typography, percentage arcs, procedural symbols, beat envelopes and scene wipes use absolute timeline time. Seeking produces the same frame. Reduced motion removes camera transforms, rotation, particles and shake; low-power mode replaces WebGL geometry with mathematical vector rings.
 
-The film lasts 66 seconds, or 74–90 seconds with optional details. Every extra is included across up to four rotating detail panels, with six seconds per panel and at least eight seconds for optional details. The scene order and duration define the soundtrack’s silence and drop. The original 120 BPM electronic soundtrack is synthesised locally as PCM: kick, snare, hats, bass, arpeggio and impact effects. No sampled songs or third-party recordings are used.
+The film lasts 44 seconds, or 49–62 seconds with optional details. Every extra is included across up to four rotating detail panels, with 4.5 seconds per panel and at least five seconds for optional details. The scene order and duration define the soundtrack’s silence and drop. The original 120 BPM electronic soundtrack is synthesised locally as PCM: kick, snare, hats, bass, arpeggio and impact effects. No sampled songs or third-party recordings are used.
 
 ## Export
 

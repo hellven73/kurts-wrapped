@@ -18,22 +18,22 @@ export type Scene = {
 export function scenesFor(s: Student): Scene[] {
   let start = 0;
   return [
-    ["intro", "The opening", 8],
-    ["name", "Your year", 6],
-    ["passes", "The results", 10],
-    ["rate", "The percentage", 10],
-    ["detention", "The plot twist", 12],
+    ["intro", "Cold open", 6],
+    ["name", "You’re up", 4],
+    ["passes", "The receipts", 7],
+    ["rate", "Did it math?", 6],
+    ["detention", "The plot twist", 7],
     ...(details(s).length
       ? [
           [
             "details",
             "The side quests",
-            Math.max(8, Math.ceil(details(s).length / 3) * 6),
+            Math.max(5, Math.ceil(details(s).length / 3) * 4.5),
           ],
         ]
       : []),
-    ["personality", "Your title", 10],
-    ["recap", "The final receipt", 10],
+    ["personality", "Your build", 7],
+    ["recap", "The final receipt", 7],
   ].map(([id, label, duration]) => {
     const r = {
       id: id as string,
@@ -58,7 +58,7 @@ export class Director {
   low: boolean;
   reduced: boolean;
   tl: gsap.core.Timeline;
-  motion = { enter: 0, exit: 0, turn: 0 };
+  states: { enter: number; exit: number; turn: number }[] = [];
   three?: {
     renderer: THREE.WebGLRenderer;
     scene: THREE.Scene;
@@ -81,22 +81,36 @@ export class Director {
     this.reduced = reduced;
     this.tl = gsap.timeline({ paused: true });
     for (const scene of this.scenes) {
+      const state = { enter: 0, exit: 0, turn: 0 };
+      this.states.push(state);
       this.tl
-        .set(this.motion, { enter: 0, exit: 0, turn: 0 }, scene.start)
-        .to(
-          this.motion,
-          { enter: 1, duration: 1.1, ease: "expo.out" },
+        .fromTo(
+          state,
+          { enter: 0 },
+          {
+            enter: 1,
+            duration: 0.65,
+            ease: "expo.out",
+            immediateRender: false,
+          },
           scene.start,
         )
-        .to(
-          this.motion,
-          { turn: 1, duration: scene.duration, ease: "none" },
+        .fromTo(
+          state,
+          { turn: 0 },
+          {
+            turn: 1,
+            duration: scene.duration,
+            ease: "none",
+            immediateRender: false,
+          },
           scene.start,
         )
-        .to(
-          this.motion,
-          { exit: 1, duration: 0.65, ease: "power3.inOut" },
-          scene.start + scene.duration - 0.65,
+        .fromTo(
+          state,
+          { exit: 0 },
+          { exit: 1, duration: 0.4, ease: "power4.in", immediateRender: false },
+          scene.start + scene.duration - 0.4,
         );
     }
     if (!low) {
@@ -345,6 +359,58 @@ export class Director {
     }
     c.globalAlpha = 1;
   }
+  tape(
+    label: string,
+    t: number,
+    y: number,
+    ink: string,
+    bg: string,
+    angle = 0,
+  ) {
+    const c = this.ctx;
+    c.save();
+    c.translate(270, y);
+    c.rotate(angle);
+    c.fillStyle = bg;
+    c.fillRect(-420, -24, 840, 48);
+    c.font = '400 28px "Bebas Neue"';
+    const text = label + "  ✳  ";
+    const width = c.measureText(text).width;
+    const offset = this.reduced ? 0 : (t * 115) % width;
+    for (let x = -420 - offset; x < 440; x += width)
+      this.text(text, x, 0, 28, ink, "left", "Bebas Neue", 1000);
+    c.restore();
+  }
+  speedLines(u: number, col: string) {
+    const c = this.ctx;
+    const power = Math.max(Math.exp(-u * 3), Math.exp(-(u % 2) * 14) * 0.3);
+    c.save();
+    c.strokeStyle = col;
+    c.lineWidth = 1.5;
+    c.globalAlpha = power * 0.35;
+    for (let i = 0; i < (this.low ? 14 : 28); i++) {
+      const angle = rnd(i + 70) * Math.PI * 2;
+      const depth = fract(u * 1.7 + rnd(i + 90));
+      const r = 160 + depth * 430;
+      c.beginPath();
+      c.moveTo(270 + Math.cos(angle) * r, 440 + Math.sin(angle) * r * 1.7);
+      c.lineTo(
+        270 + Math.cos(angle) * (r + 30 + depth * 110),
+        440 + Math.sin(angle) * (r + 30 + depth * 110) * 1.7,
+      );
+      c.stroke();
+    }
+    c.restore();
+  }
+  shockwave(u: number, col: string) {
+    if (u > 1.2) return;
+    const c = this.ctx;
+    c.save();
+    c.globalAlpha = (1 - clamp(u / 1.2)) * 0.5;
+    this.ring(270, 440, 60 + ease(u / 1.2) * 570, col, 3);
+    this.ring(270, 440, 45 + ease(u / 1.2) * 490, col, 1);
+    c.restore();
+  }
   draw(t: number) {
     t = Math.max(0, Math.min(this.duration - 0.001, t));
     this.tl.seek(t, false);
@@ -361,12 +427,25 @@ export class Director {
     c.save();
     c.scale(this.canvas.width / 540, this.canvas.height / 960);
     this.background(mt, scene.id);
-    const exit = this.reduced ? 0 : this.motion.exit;
-    const en = this.reduced ? 1 : this.motion.enter;
+    const state = this.states[this.scenes.indexOf(scene)];
+    const exit = this.reduced ? 0 : state.exit;
+    const en = this.reduced ? 1 : state.enter;
     c.save();
     if (!this.reduced) {
-      c.translate(0, -exit * 180);
-      c.scale(1 + exit * 0.17, 1 + exit * 0.17);
+      const settle = ease(u * 2.4);
+      const hit = Math.exp(-(u % 2) * 11);
+      const zoom =
+        1 +
+        (1 - settle) * 0.5 +
+        hit * 0.018 +
+        Math.min(u / scene.duration, 1) * 0.035;
+      c.translate(270, 440);
+      c.rotate(
+        (1 - settle) * (this.scenes.indexOf(scene) % 2 ? 0.065 : -0.065) +
+          Math.sin(u * 0.6) * 0.006,
+      );
+      c.scale(zoom + exit * 0.5, zoom + exit * 0.5);
+      c.translate(-270, -440 - exit * 80);
     }
     if (!this.reduced) {
       c.save();
@@ -388,6 +467,10 @@ export class Director {
       this.ring(270, 440, 230 + Math.exp(-(mt % 0.5) * 8) * 30, accent, 2);
       c.restore();
     }
+    if (!this.reduced) {
+      this.speedLines(u, accent);
+      this.shockwave(u, accent);
+    }
     this.label("KURT’S  /  WRAPPED 2026", 50, ink);
     this.text(
       `${String(this.scenes.indexOf(scene) + 1).padStart(2, "0")} — ${String(this.scenes.length).padStart(2, "0")}`,
@@ -400,8 +483,8 @@ export class Director {
       120,
     );
     if (scene.id === "intro") {
-      const k = Math.min(2, Math.floor(u / 2.5));
-      const local = u - k * 2.5;
+      const k = Math.min(2, Math.floor(u / 1.2));
+      const local = u - k * 2;
       const intro = [
         ["40", "TESTS."],
         ["52", "WEEKS."],
@@ -411,8 +494,11 @@ export class Director {
       c.save();
       c.translate(270, 450);
       if (!this.reduced) {
-        c.rotate((1 - ease(local)) * -0.15 + Math.sin(mt * 0.7) * 0.025);
-        c.scale(0.4 + 0.6 * ease(local), 0.4 + 0.6 * ease(local));
+        c.rotate(
+          (1 - ease(local * 2)) * (k % 2 ? 0.28 : -0.28) +
+            Math.sin(mt * 0.7) * 0.025,
+        );
+        c.scale(0.12 + 0.88 * ease(local * 2), 0.12 + 0.88 * ease(local * 2));
       }
       this.text(
         intro[0],
@@ -437,6 +523,15 @@ export class Director {
       c.restore();
       this.label("40 tests. 52 weeks. Questionable sanity.", 790);
       this.particles(mt, "#c6f64d");
+      if (!this.reduced)
+        this.tape(
+          "THE YEAR WAS PERSONAL",
+          mt,
+          865,
+          "#c7fa4c",
+          "#16101e",
+          -0.04,
+        );
     } else if (scene.id === "name") {
       c.save();
       c.translate(270, 340);
@@ -444,7 +539,7 @@ export class Director {
       c.fillStyle = "#c6fa4a";
       c.fillRect(-320, -55, 640, 110);
       this.text(
-        "YOU DID THE MATHS.",
+        "CHAT, WE HAVE THE RECEIPTS.",
         0,
         0,
         63,
@@ -462,11 +557,20 @@ export class Director {
       c.restore();
       this.paragraph("this was your 2026.", 270, 640, 30);
       this.mesh(mt, 870, 0.55);
-      this.label("YOUR YEAR. YOUR NUMBERS. YOUR STORY.", 180, accent);
+      this.label("2026 WAS A WHOLE SIDE QUEST.", 180, accent);
+      if (!this.reduced)
+        this.tape(
+          s.name.toUpperCase() + " / 2026",
+          mt,
+          760,
+          "#d0a8ff",
+          "#211039",
+          0.06,
+        );
     } else if (scene.id === "passes") {
       c.save();
       c.translate(270, 390);
-      c.rotate(this.reduced ? 0 : (1 - en) * 0.22 - 0.06);
+      c.rotate(this.reduced ? 0 : (1 - en) * 0.45 - 0.06 + u * 0.035);
       for (let i = 0; i < 5; i++) {
         c.strokeStyle = "#171713";
         c.globalAlpha = 0.08 + i * 0.025;
@@ -475,9 +579,9 @@ export class Director {
       }
       c.restore();
       c.globalAlpha = 1;
-      this.label("THE RESULTS ARE IN.", 180, ink);
-      let count = Math.round(s.passed * ease(u / 2.5));
-      if (!this.reduced && u < 2.5) {
+      this.label("LET’S SEE WHAT YOU COOKED.", 180, ink);
+      let count = Math.round(s.passed * ease(u / 1.2));
+      if (!this.reduced && u < 1.2) {
         c.save();
         c.globalAlpha = 0.1;
         c.filter = "blur(7px)";
@@ -505,12 +609,38 @@ export class Director {
       );
       this.paragraph(captions(s), 270, 745, 23, ink);
       this.particles(mt, "#5930c9", true);
+      if (u > 1.5) {
+        for (let i = 0; i < 40; i++) {
+          const seen = this.reduced ? 1 : ease((u - 1.5 - i * 0.012) * 3);
+          c.save();
+          c.globalAlpha = (i < s.attempted ? 0.65 : 0.15) * seen;
+          c.fillStyle = i < s.passed ? "#171713" : "#6636a1";
+          const x = 171 + (i % 10) * 22,
+            y = 792 + Math.floor(i / 10) * 10;
+          c.fillRect(x, y + 20 * (1 - seen), 14, 4);
+          c.restore();
+        }
+      }
+      if (u > 2.5) {
+        const x = this.reduced ? 1 : ease((u - 2.5) * 3);
+        c.save();
+        c.translate(540 * (1 - x), 0);
+        this.tape(
+          "PASSED / " + s.passed + " / RECEIPTS CHECKED",
+          mt,
+          845,
+          "#c7fa4c",
+          "#171713",
+          -0.06,
+        );
+        c.restore();
+      }
     } else if (scene.id === "rate") {
       const p = rate(s);
-      const prog = ((p ?? 0) / 100) * ease(u / 3);
+      const prog = ((p ?? 0) / 100) * ease(u / 1.5);
       c.save();
       c.translate(270, 420);
-      c.rotate(-Math.PI / 2);
+      c.rotate(-Math.PI / 2 + (this.reduced ? 0 : Math.sin(u * 0.8) * 0.045));
       c.strokeStyle = "#ffffff20";
       c.lineWidth = 44;
       c.beginPath();
@@ -525,7 +655,7 @@ export class Director {
       }
       c.restore();
       this.text(
-        p === null ? "N/A" : `${Math.round(p * ease(u / 3))}%`,
+        p === null ? "N/A" : `${Math.round(p * ease(u / 1.5))}%`,
         270,
         420,
         135,
@@ -534,10 +664,10 @@ export class Director {
       this.label("OF ATTEMPTED TESTS PASSED", 670);
       this.paragraph(
         p === null
-          ? "No attempts. No invented percentage."
+          ? "No attempts. Still in the lobby."
           : p >= 75
-            ? "Certified calculator behaviour."
-            : "Progress is still progress. We go again.",
+            ? "Okay, academic weapon behaviour."
+            : "We take those. Next year we lock in.",
         270,
         730,
         25,
@@ -547,23 +677,36 @@ export class Director {
         800,
       );
       this.particles(mt, "#fff");
+      if (!this.reduced) {
+        const phase = (u % 2) / 2;
+        this.ring(
+          270,
+          420,
+          205 + phase * 75,
+          "#f4dcff" +
+            Math.round((1 - phase) * 90)
+              .toString(16)
+              .padStart(2, "0"),
+          1.5,
+        );
+      }
     } else if (scene.id === "detention") {
       const zero = s.detentions === 0;
-      const drop = 4;
+      const drop = 2;
       const v = u - drop;
       if (u < drop) {
         c.fillStyle = "#0e0d10";
         c.fillRect(0, 90, 540, 790);
-        this.paragraph(
-          "But there’s something\nwe need to talk about…",
-          270,
-          370,
-          38,
-          "#f5efe7",
-          440,
-        );
-        this.text("•••", 270, 590, 70, "#9e8fac");
-        this.label("WAIT FOR IT.", 760, "#b1a6b6");
+        this.paragraph("HOLD UP.", 270, 370, 38, "#f5efe7", 440);
+        const n = Math.max(1, 2 - Math.floor(u));
+        this.text(String(n).padStart(2, "0"), 270, 565, 100, "#c7fa4c");
+        if (!this.reduced) {
+          c.save();
+          c.globalAlpha = 0.2;
+          this.ring(270, 565, 75 + (u % 1) * 90, "#b797ff", 2);
+          c.restore();
+        }
+        this.label("ABOUT THOSE DETENTIONS…", 760, "#b1a6b6");
       } else {
         if (!this.reduced && v < 0.5)
           c.translate(
@@ -571,12 +714,12 @@ export class Director {
             Math.cos(v * 65) * 5 * (1 - v * 2),
           );
         this.label(
-          zero ? "A FLAWLESS RECORD." : "THE UNEXPECTED SIDE QUEST.",
+          zero ? "ZERO? ACTUAL AURA." : "THE DETENTION LORE.",
           205,
           zero ? "#b9ff9b" : "#ff9687",
         );
         this.text(
-          zero ? "0" : String(Math.round(s.detentions * ease(v / 1.4))),
+          zero ? "0" : String(Math.round(s.detentions * ease(v / 0.75))),
           270,
           425,
           zero ? 320 : 270,
@@ -585,16 +728,25 @@ export class Director {
         this.text("DETENTIONS", 270, 600, 80);
         this.paragraph(
           zero
-            ? "Zero detentions. Unbothered. Immaculate."
+            ? "Zero detentions. Aura untouched."
             : s.detentions >= 20
-              ? "You unlocked the extended edition."
-              : "A little extra time in the maths universe.",
+              ? "Bro bought the season pass."
+              : "Bonus maths content. Very exclusive.",
           270,
           710,
           24,
         );
         this.label(`${(s.detentions / 40).toFixed(2)} PER SCHEDULED TEST`, 820);
         this.particles(v, zero ? "#baff77" : "#ff7865", true);
+        if (!this.reduced)
+          this.tape(
+            zero ? "AURA: UNTOUCHED" : "PLOT TWIST DETECTED",
+            mt,
+            875,
+            zero ? "#172a18" : "#241011",
+            zero ? "#c7fa4c" : "#ff765e",
+            zero ? -0.05 : 0.05,
+          );
         if (zero) {
           for (let i = 0; i < 3; i++)
             this.ring(
@@ -625,10 +777,29 @@ export class Director {
         this.paragraph(item.value, 270, y + 25, 26, "#f7f5ed", 435);
         c.restore();
       });
-      this.label(`${idx + 1} / ${groups}  ·  DETAILS YOU ENTERED`, 900, accent);
+      this.label(`${idx + 1} / ${groups}  ·  THE LORE IS CANON`, 900, accent);
     } else if (scene.id === "personality") {
-      this.mesh(mt, 390, 1.3);
-      this.label("YOUR ACADEMIC ALTER EGO", 160, accent);
+      if (!this.reduced) {
+        c.save();
+        c.globalAlpha = 0.08;
+        this.text(
+          "YOUR BUILD",
+          270 + Math.sin(mt * 0.4) * 100,
+          330,
+          180,
+          "#c7fa4c",
+          "center",
+          "Bebas Neue",
+          700,
+        );
+        c.restore();
+      }
+      this.mesh(
+        mt * 1.5,
+        390,
+        1.15 + (!this.reduced ? Math.sin(u * 0.5) * 0.12 : 0),
+      );
+      this.label("YOUR 2026 BUILD JUST DROPPED.", 160, accent);
       const words = personality(s)
         .title.toUpperCase()
         .replace("THE ", "")
@@ -644,6 +815,9 @@ export class Director {
         0,
       );
       words.forEach((w, i) => {
+        c.save();
+        const arrive = this.reduced ? 1 : ease((u - i * 0.09) * 2.8);
+        c.translate((1 - arrive) * (i % 2 ? 700 : -700), 0);
         for (let layer = 12; layer > 0; layer--)
           this.text(
             w,
@@ -653,26 +827,66 @@ export class Director {
             layer > 7 ? "#432063" : "#69409a",
           );
         this.text(w, 0, i * 100, 110, i % 2 ? "#f5f2ee" : "#c7fa4c");
+        c.restore();
       });
       c.restore();
       this.paragraph(personality(s).rule, 270, 790, 19, "#d8c9ef");
       this.particles(mt, "#e4adff", true);
+      if (!this.reduced)
+        this.tape(
+          "BUILD REVEALED / " + personality(s).title.toUpperCase(),
+          mt,
+          880,
+          "#1d1028",
+          "#c7fa4c",
+          -0.045,
+        );
     } else if (scene.id === "recap") {
+      c.save();
+      if (!this.reduced) {
+        const reveal = ease(u * 2);
+        c.translate(0, (1 - reveal) * 650);
+        c.rotate((1 - reveal) * 0.18);
+      }
       this.card(t);
+      c.restore();
     }
     c.restore();
     if (exit > 0 && scene.id !== "recap") {
       c.save();
-      c.fillStyle = scene.id === "detention" ? "#c7fa4c" : "#9a58f7";
-      c.translate(540 * (1 - exit), 0);
-      c.beginPath();
-      c.moveTo(110, 0);
-      c.lineTo(650, 0);
-      c.lineTo(540, 960);
-      c.lineTo(0, 960);
-      c.closePath();
-      c.fill();
+      const i = this.scenes.indexOf(scene);
+      c.fillStyle = i % 2 ? "#c7fa4c" : "#9a58f7";
+      if (scene.id === "rate") {
+        c.fillStyle = "#111014";
+        c.fillRect(0, 960 * (1 - exit), 540, 960);
+        this.text("HOLD UP.", 270, 1100 - exit * 620, 150, "#c7fa4c");
+      } else if (i % 3 === 0) {
+        c.beginPath();
+        c.arc(270, 440, exit * 800, 0, Math.PI * 2);
+        c.fill();
+      } else if (i % 3 === 1) {
+        for (let j = 0; j < 5; j++) {
+          const v = clamp(exit * 1.5 - j * 0.12);
+          c.fillRect(j * 108, j % 2 ? -960 * (1 - v) : 960 * (1 - v), 110, 960);
+        }
+      } else {
+        c.translate(540 * (1 - exit), 0);
+        c.beginPath();
+        c.moveTo(110, 0);
+        c.lineTo(650, 0);
+        c.lineTo(540, 960);
+        c.lineTo(0, 960);
+        c.closePath();
+        c.fill();
+      }
       c.restore();
+    }
+    if (!this.reduced) {
+      const lens = c.createRadialGradient(270, 440, 200, 270, 440, 650);
+      lens.addColorStop(0, "#00000000");
+      lens.addColorStop(1, "#00000045");
+      c.fillStyle = lens;
+      c.fillRect(0, 0, 540, 960);
     }
     c.restore();
   }

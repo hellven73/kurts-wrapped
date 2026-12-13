@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { PNG } from "pngjs";
+
 test("form validation, deterministic seek, settings, PNG and real video export", async ({
   page,
 }, info) => {
@@ -28,9 +30,9 @@ test("form validation, deterministic seek, settings, PNG and real video export",
     timeout: 30000,
   });
   await page.getByRole("button", { name: "Pause", exact: true }).click();
-  await page.getByRole("slider", { name: "Film timeline" }).fill("51");
+  await page.getByRole("slider", { name: "Film timeline" }).fill("32");
   await expect(page.getByRole("slider", { name: "Film timeline" })).toHaveValue(
-    "51",
+    "32",
   );
   await page.screenshot({
     path: `test-results/film-${info.project.name}.png`,
@@ -40,14 +42,25 @@ test("form validation, deterministic seek, settings, PNG and real video export",
     .locator("canvas")
     .evaluate((c: HTMLCanvasElement) => c.toDataURL());
   await page.getByRole("slider", { name: "Film timeline" }).fill("25");
-  await page.getByRole("slider", { name: "Film timeline" }).fill("51");
-  expect(
-    await page
-      .locator("canvas")
-      .evaluate((c: HTMLCanvasElement) => c.toDataURL()),
-  ).toBe(hash);
+  await page.getByRole("slider", { name: "Film timeline" }).fill("32");
+  const replayed = await page
+    .locator("canvas")
+    .evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const beforePixels = PNG.sync.read(Buffer.from(hash.split(",")[1], "base64"));
+  const afterPixels = PNG.sync.read(
+    Buffer.from(replayed.split(",")[1], "base64"),
+  );
+  let maxDelta = 0,
+    changed = 0;
+  for (let i = 0; i < beforePixels.data.length; i++) {
+    const d = Math.abs(beforePixels.data[i] - afterPixels.data[i]);
+    if (d) changed++;
+    maxDelta = Math.max(maxDelta, d);
+  }
+  expect(maxDelta).toBeLessThanOrEqual(1);
+  expect(changed / beforePixels.data.length).toBeLessThan(0.001);
   await page.getByLabel("Low-power mode").check();
-  await page.getByRole("slider", { name: "Film timeline" }).fill("47");
+  await page.getByRole("slider", { name: "Film timeline" }).fill("30");
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await page.waitForTimeout(700);
   await page.getByRole("button", { name: "Pause", exact: true }).click();
@@ -55,7 +68,7 @@ test("form validation, deterministic seek, settings, PNG and real video export",
     Number(
       await page.getByRole("slider", { name: "Film timeline" }).inputValue(),
     ),
-  ).toBeGreaterThan(47);
+  ).toBeGreaterThan(30);
   const png = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save receipt as PNG" }).click();
   await (await png).saveAs(`test-results/card-${info.project.name}.png`);

@@ -1822,3 +1822,201 @@ html[data-motion="reduced"] * {
   animation: none !important;
   transition: none !important;
 }
+
+.hero-art {
+  transform: perspective(1200px) rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg)) rotate(1.5deg);
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.35s;
+}
+.hero-art:hover {
+  box-shadow: 0 24px 100px #7746be32;
+}
+.primary {
+  box-shadow: 0 0 0 0 #c6f64c00;
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    box-shadow 0.25s;
+}
+.primary:hover {
+  box-shadow: 0 0 30px #c6f64c20;
+  transform: translateY(-2px);
+}
+.primary:active,
+.outline:active {
+  transform: translateY(0) scale(0.98);
+}
+.scene-list button {
+  transition:
+    color 0.2s,
+    padding 0.2s,
+    background 0.2s;
+}
+.scene-list button:hover {
+  color: #d5f99e;
+  padding-left: 6px;
+  background: #c6f64c05;
+}
+.scene-list button.active:before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  width: 3px;
+  height: 12px;
+  background: var(--lime);
+  border-radius: 2px;
+}
+.scene-list button {
+  position: relative;
+}
+.scene-segments {
+  position: absolute;
+  inset: 8px 10px auto;
+  z-index: 4;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.scene-segments > span {
+  height: 2px;
+  flex: 1;
+  background: #ffffff30;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.scene-segments i {
+  display: block;
+  background: #c6f64c;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+}
+.stage-overlay {
+  top: 20px;
+}
+.canvas-toggle {
+  inset: 46px 0 0;
+}
+.player-now {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: "Space Grotesk Variable";
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  color: #a797b8;
+  padding-top: 17px;
+}
+.player-now > span:last-child {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 7px;
+  color: #8b7b9a;
+}
+.player-now i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #796888;
+}
+.player-now i.rolling {
+  background: var(--lime);
+  box-shadow: 0 0 10px #c6f64c55;
+}
+.player-controls {
+  padding-top: 10px;
+}
+.scrubber {
+  height: 20px;
+  background: transparent;
+  display: block;
+}
+.scrubber::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--lime) var(--progress),
+    #41374c var(--progress)
+  );
+}
+.scrubber::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--lime) var(--progress),
+    #41374c var(--progress)
+  );
+}
+.scrubber::-webkit-slider-thumb {
+  margin-top: -4px;
+  width: 11px;
+  height: 11px;
+  box-shadow: 0 0 12px #c6f64c30;
+}
+.playback-row {
+  margin-top: 5px;
+}
+.playback-row button {
+  min-height: 34px;
+  min-width: 28px;
+  border-radius: 4px;
+}
+.playback-row button:hover {
+  background: #c6f64c0a;
+}
+.text-field input {
+  transition: border-color 0.2s;
+}
+.text-field:focus-within > span {
+  color: var(--lime);
+}
+.number-control:focus-within {
+  border-color: #c6f64c99;
+  box-shadow: 0 0 0 3px #c6f64c08;
+}
+.number-control button {
+  border-radius: 3px;
+  transition: background 0.2s;
+}
+.number-control button:not(:disabled):hover {
+  background: #c6f64c15;
+  color: var(--lime);
+}
+@media (max-width: 600px) {
+  .scene-list button.active:before {
+    display: none;
+  }
+  .player-now {
+    font-size: 8px;
+  }
+  .scene-segments {
+    inset: 8px 9px auto;
+  }
+  .playback-row {
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .playback-row button {
+    min-height: 40px;
+    min-width: 31px;
+  }
+  .scene-list {
+    scrollbar-width: none;
+  }
+  .scene-list::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-art {
+    transform: none;
+  }
+}
+html[data-motion="reduced"] .hero-art {
+  transform: none;
+}

@@ -16,14 +16,14 @@ export async function soundtrack(
   for (let base = 0; base < samples.length; base += SR) {
     for (let i = base; i < Math.min(samples.length, base + SR); i++) {
       const t = i / SR;
-      const suspense = t >= detention && t < detention + 4;
+      const suspense = t >= detention && t < detention + 2;
       if (suspense) {
         const u = t - detention;
         samples[i] =
-          u > 2.5
+          u > 1.25
             ? Math.sin(t * 2 * Math.PI * (90 + u * 80)) *
               0.035 *
-              ((u - 2.5) / 1.5)
+              ((u - 1.25) / 0.75)
             : 0;
         continue;
       }
@@ -59,7 +59,7 @@ export async function soundtrack(
             Math.exp(-u * 12) *
             0.15;
       }
-      const drop = t - detention - 4;
+      const drop = t - detention - 2;
       if (drop >= 0 && drop < 2)
         impact +=
           Math.sin(t * 2 * Math.PI * (zero ? 440 : 38)) *
@@ -67,7 +67,7 @@ export async function soundtrack(
           0.32;
       const ct = t - results;
       const counter =
-        ct >= 0 && ct < 2.5 ? noise * Math.exp(-(ct % 0.08) * 110) * 0.055 : 0;
+        ct >= 0 && ct < 1.2 ? noise * Math.exp(-(ct % 0.08) * 110) * 0.055 : 0;
       const at = t - title;
       const achievement =
         at >= 0 && at < 1.5
@@ -82,13 +82,27 @@ export async function soundtrack(
             Math.exp(-(at % 0.25) * 13) *
             0.12
           : 0;
-      const build = Math.min(1, 0.4 + t / 16);
+      let whoosh = 0;
+      for (const scene of scenes) {
+        const w = t - (scene.start + scene.duration - 0.4);
+        if (w >= 0 && w < 0.4)
+          whoosh += noise * 0.12 * Math.sin((w / 0.4) * Math.PI);
+      }
+      const riser = t % 4 > 3.5 ? noise * 0.018 * ((t % 4) - 3.5) * 2 : 0;
+      const braam =
+        at >= 0 && at < 1
+          ? Math.sin(t * Math.PI * 2 * 41.2) * Math.exp(-at * 4) * 0.22
+          : 0;
+      const build = Math.min(1, 0.55 + t / 9);
       samples[i] =
         Math.tanh(
           ((kick + snare + hat + bass + arp + pad) * build +
             impact +
             counter +
-            achievement) *
+            achievement +
+            whoosh +
+            riser +
+            braam) *
             1.2,
         ) *
         fade *

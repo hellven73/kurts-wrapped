@@ -155,7 +155,7 @@ export function personality(s: Student) {
     };
   return {
     title: "The Professional Survivor",
-    rule: "You attempted tests. That is a story worth telling.",
+    rule: "You showed up. The plot continues.",
   };
 }
 export function achievements(s: Student) {
@@ -219,15 +219,15 @@ export function example(): Student {
 }
 export const captions = (s: Student) =>
   s.attempted === 0
-    ? "The origin story starts next year."
+    ? "Still in the lobby. Next year we queue."
     : s.passed === 40
-      ? "No crumbs. No working left behind."
+      ? "40/40. Bro left absolutely no crumbs."
       : s.passed === 0
-        ? "The comeback has a release date: next year."
+        ? "This was the training arc. We go again."
         : (rate(s) ?? 0) >= 80
-          ? "The calculator was just emotional support."
+          ? "Calculator? Just there for emotional support."
           : (rate(s) ?? 0) >= 50
-            ? "Somehow, the maths started mathing."
-            : "Character development. With extra working.";
+            ? "The maths was mathing. Most of the time."
+            : "The plot armour was doing overtime.";
 export const formatRate = (s: Student) =>
   rate(s) === null ? "N/A" : `${Number(rate(s)!.toFixed(1))}%`;

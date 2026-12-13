@@ -107,8 +107,16 @@ function HeroArt({ reduced }: { reduced: boolean }) {
     <div
       className="hero-art"
       onPointerMove={(e) => {
-        if (reduced) return;
+        if (reduced || e.pointerType === "touch") return;
         const box = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty(
+          "--tilt-y",
+          `${((e.clientX - box.left) / box.width - 0.5) * 7}deg`,
+        );
+        e.currentTarget.style.setProperty(
+          "--tilt-x",
+          `${-((e.clientY - box.top) / box.height - 0.5) * 5}deg`,
+        );
         e.currentTarget.style.setProperty(
           "--light-x",
           `${((e.clientX - box.left) / box.width) * 100}%`,
@@ -117,6 +125,10 @@ function HeroArt({ reduced }: { reduced: boolean }) {
           "--light-y",
           `${((e.clientY - box.top) / box.height) * 100}%`,
         );
+      }}
+      onPointerLeave={(e) => {
+        e.currentTarget.style.setProperty("--tilt-x", "0deg");
+        e.currentTarget.style.setProperty("--tilt-y", "0deg");
       }}
       aria-label="A rotating chrome mathematical knot inside a purple light field"
     >
@@ -168,7 +180,7 @@ function Home({
         <section className="hero">
           <div className="hero-copy">
             <div className="eyebrow">
-              <span className="live-dot" /> THE 2026 RECAP HAS ENTERED THE CHAT.
+              <span className="live-dot" /> 2026. YOU HAD TO BE THERE.
             </div>
             <h1>
               YOU DID
@@ -191,7 +203,7 @@ function Home({
             <p className="hero-description">
               The passes. The plot twists. The detentions.
               <br />
-              Your maths year, turned into a film that goes hard.
+              You survived Kurt’s. Now roll the footage.
             </p>
             <div className="hero-actions">
               <button className="primary" onClick={onCreate}>
@@ -203,7 +215,7 @@ function Home({
             </div>
             <div className="privacy-line">
               <ShieldCheck size={15} />
-              <span>No account. No uploads. Just your lore.</span>
+              <span>No login. Your stats stay here.</span>
             </div>
           </div>
           <HeroArt reduced={reduced} />
@@ -225,18 +237,20 @@ function Home({
         </div>
         <section className="how">
           <div>
-            <span className="eyebrow">A YEAR OF WORKING. ONE BIG REVEAL.</span>
+            <span className="eyebrow">
+              FOR EVERY “BRO, WHAT WAS THAT TEST?”
+            </span>
             <h2>
               Your stats.
               <br />
-              <em>Main character energy.</em>
+              <em>The absolute scenes.</em>
             </h2>
           </div>
           <div className="how-list">
             <article>
               <span>01</span>
               <div>
-                <h3>Drop your numbers.</h3>
+                <h3>Put the stats in.</h3>
                 <p>
                   Passes and detentions. Add a few memories if you’re feeling
                   it.
@@ -246,7 +260,7 @@ function Home({
             <article>
               <span>02</span>
               <div>
-                <h3>Let the year play out.</h3>
+                <h3>Roll the trailer.</h3>
                 <p>
                   A full-length vertical film. Original beats, 3D motion and a
                   plot twist.
@@ -256,7 +270,7 @@ function Home({
             <article>
               <span>03</span>
               <div>
-                <h3>Keep the receipts.</h3>
+                <h3>Send it to the gc.</h3>
                 <p>
                   Save your video and share card. Your data never leaves your
                   device.
@@ -266,9 +280,9 @@ function Home({
           </div>
         </section>
         <section className="closing">
-          <span>THE ANSWER ISN’T ALWAYS 42.</span>
+          <span>NO, WE’RE NOT CHECKING YOUR WORKING.</span>
           <button onClick={onCreate}>
-            Find out what yours is. <ArrowUpRight />
+            Alright. Let’s see your year. <ArrowUpRight />
           </button>
         </section>
       </main>
@@ -419,8 +433,8 @@ function Entry({
           <h1>{step ? "ADD THE\nLORE." : "FIRST, THE\nRECEIPTS."}</h1>
           <p>
             {step
-              ? "Big wins. Impossible topics. Inside jokes. The details that made it your year."
-              : "No login, no judgement. Just the numbers you actually know."}
+              ? "That one topic. That one test. That one thing nobody’s letting go."
+              : "Be real. We can’t fix the mark, but we can make the edit go hard."}
           </p>
           <div className="entry-step">
             <span className={cx("step-circle", step === 0 && "active")}>
@@ -997,7 +1011,7 @@ function Film({
           <div className="eyebrow">
             {demo
               ? "EXAMPLE FILM · FICTIONAL DATA"
-              : "YOUR YEAR. DIRECTOR’S CUT."}
+              : "YOUR 2026. THE TRAILER CUT."}
           </div>
           <h1>
             THE YEAR.
@@ -1045,6 +1059,17 @@ function Film({
         </div>
         <div className="player-column">
           <div className="player-stage" ref={stage}>
+            <div className="scene-segments" aria-hidden="true">
+              {scenes.map((segment) => (
+                <span key={segment.id}>
+                  <i
+                    style={{
+                      transform: `scaleX(${Math.max(0, Math.min(1, (time - segment.start) / segment.duration))})`,
+                    }}
+                  />
+                </span>
+              ))}
+            </div>
             <canvas
               ref={canvas}
               width={540}
@@ -1055,8 +1080,8 @@ function Film({
             {!ready && (
               <div className="preparing">
                 <LoaderCircle className="spin" />
-                <strong>Setting the scene.</strong>
-                <span>Composing your original soundtrack…</span>
+                <strong>Cooking the edit.</strong>
+                <span>Lining up the bass drop…</span>
               </div>
             )}
             <div className="stage-overlay">
@@ -1087,6 +1112,13 @@ function Film({
             >
               {!playing && ready && <Play size={44} fill="currentColor" />}
             </button>
+          </div>
+          <div className="player-now">
+            <span>{current.label.toUpperCase()}</span>
+            <span>
+              {playing ? "NOW ROLLING" : "PAUSED"}{" "}
+              <i className={playing ? "rolling" : ""} />
+            </span>
           </div>
           <div className="player-controls">
             <input
@@ -1157,16 +1189,16 @@ function Film({
             <span>ORIGINAL SOUNDTRACK</span>
           </div>
           <h2>
-            Too good
+            This belongs
             <br />
-            to leave here.
+            in the gc.
           </h2>
           <p>
-            Save the whole film.
+            Save the edit.
             <br />
-            Keep the final receipt.
+            Keep the receipts.
             <br />
-            Send it to the group chat.
+            Let the gc investigate.
           </p>
           <button
             className="primary wide"
@@ -1257,8 +1289,8 @@ function Film({
             >
               <X size={20} />
             </button>
-            <span className="eyebrow">THE GROUP CHAT IS WAITING.</span>
-            <h2 id="export-title">Make it a keeper.</h2>
+            <span className="eyebrow">THE GC NEEDS TO SEE THIS.</span>
+            <h2 id="export-title">Save the evidence.</h2>
             <p>
               Rendered directly from the animation timeline. Your data and video
               stay on this device.
