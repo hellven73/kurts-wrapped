@@ -28,17 +28,19 @@ test("music can change during playback without resetting the film", async ({
   await page.goto("./");
   await page.getByRole("button", { name: "Make my Wrapped" }).click();
   await page.getByPlaceholder("Name or nickname").fill("Music test");
-  await page.getByLabel("Background music").selectOption("phonk");
+  await page.getByRole("button", { name: "Phonk", exact: true }).click();
   await page.getByRole("button", { name: "Next: add your lore" }).click();
   await page.getByRole("button", { name: "Skip the extras" }).click();
-  const music = page.getByLabel("Background music");
+  const music = page.getByRole("button", { name: "Phonk", exact: true });
   await expect(music).toBeEnabled({ timeout: 30000 });
-  await expect(music).toHaveValue("phonk");
+  await expect(music).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await page.getByRole("slider", { name: "Film timeline" }).fill("12");
-  await music.selectOption("chill");
+  await page.getByRole("button", { name: "Chill", exact: true }).click();
   await expect(music).toBeEnabled({ timeout: 30000 });
-  await expect(music).toHaveValue("chill");
+  await expect(
+    page.getByRole("button", { name: "Chill", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("slider", { name: "Film timeline" })).toHaveValue(
     "12",
   );

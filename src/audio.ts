@@ -1,5 +1,4 @@
 import type { MusicStyle } from "./music";
-import { BOSS_CUES } from "./boss";
 import type { Scene } from "./director";
 const SR = 44100;
 export function beatEnergy(t: number) {
@@ -194,35 +193,6 @@ export async function soundtrack(
         Math.tanh((arrangement + effects + build) * 1.12) * fade * 0.82;
     }
     await new Promise<void>((r) => setTimeout(r, 0));
-  }
-  if (rage && rage.start < duration) {
-    const clips = await Promise.all(
-      BOSS_CUES.map(async (cue) => {
-        const response = await fetch(`${import.meta.env.BASE_URL}${cue.file}`);
-        if (!response.ok)
-          throw new Error(
-            "The voice audio could not load. Please reload and try again.",
-          );
-        const context = new OfflineAudioContext(1, 1, SR);
-        return context.decodeAudioData(await response.arrayBuffer());
-      }),
-    );
-    for (let k = 0; k < clips.length; k++) {
-      const cue = BOSS_CUES[k],
-        clip = clips[k],
-        speech = clip.getChannelData(0),
-        start = Math.round((rage.start + cue.offset) * SR);
-      for (let j = 0; j < speech.length && start + j < samples.length; j++) {
-        const edge = Math.min(
-          1,
-          j / (SR * 0.025),
-          (speech.length - j) / (SR * 0.06),
-        );
-        samples[start + j] = Math.tanh(
-          samples[start + j] * (1 - 0.76 * edge) + speech[j] * 0.9,
-        );
-      }
-    }
   }
   return samples;
 }

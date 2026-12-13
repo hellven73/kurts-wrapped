@@ -1,52 +1,12 @@
-export const BOSS_CUES = [
-  {
-    file: "audio/boss-working.mp3",
-    caption: ["SHOW YOUR", "WORKING!"],
-    offset: 0.12,
-    duration: 0.9829024943310658,
-    envelope: [
-      0.01, 0.044, 0.094, 0.132, 0.128, 0.134, 0.243, 0.233, 0.22, 0.209, 0.197,
-      0.166, 0.147, 0.145, 0.168, 0.213, 0.191, 0.194, 0.209, 0.182, 0.14,
-      0.094, 0.117, 0.13, 0.195, 0.215, 0.21, 0.178, 0.055, 0.013, 0.003, 0.066,
-      0.041, 0.167, 0.201, 0.188, 0.168, 0.13, 0.091, 0.058, 0.04, 0.025, 0.018,
-      0.014, 0.008, 0.005, 0.002, 0.0, 0.0, 0.0,
-    ],
-  },
-  {
-    file: "audio/boss-mistake.mp3",
-    caption: ["STUPID", "MISTAKE!"],
-    offset: 1.233,
-    duration: 1.107687074829932,
-    envelope: [
-      0.003, 0.017, 0.044, 0.075, 0.063, 0.015, 0.001, 0.058, 0.182, 0.233,
-      0.199, 0.184, 0.085, 0.033, 0.002, 0.049, 0.148, 0.218, 0.196, 0.132,
-      0.04, 0.023, 0.105, 0.16, 0.169, 0.157, 0.129, 0.06, 0.086, 0.098, 0.117,
-      0.119, 0.072, 0.013, 0.004, 0.081, 0.229, 0.227, 0.193, 0.18, 0.133, 0.11,
-      0.066, 0.032, 0.017, 0.004, 0.001, 0.001, 0.041, 0.033, 0.016, 0.007,
-      0.003, 0.0, 0.0, 0.0,
-    ],
-  },
-  {
-    file: "audio/boss-again.mp3",
-    caption: ["CHECK IT", "AGAIN!"],
-    offset: 2.471,
-    duration: 0.8482766439909297,
-    envelope: [
-      0.01, 0.076, 0.124, 0.075, 0.195, 0.169, 0.095, 0.012, 0.006, 0.041,
-      0.016, 0.197, 0.227, 0.208, 0.06, 0.017, 0.028, 0.083, 0.17, 0.195, 0.167,
-      0.077, 0.04, 0.052, 0.086, 0.196, 0.21, 0.192, 0.171, 0.146, 0.139, 0.113,
-      0.066, 0.042, 0.027, 0.016, 0.011, 0.011, 0.007, 0.003, 0.0, 0.0, 0.0,
-    ],
-  },
+export const BOSS_DURATION = 4;
+const cues = [
+  { caption: ["SHOW YOUR", "WORKING!"], offset: 0 },
+  { caption: ["STUPID", "MISTAKE!"], offset: 1.3 },
+  { caption: ["CHECK IT", "AGAIN!"], offset: 2.6 },
 ];
-export const BOSS_DURATION = 3.5;
 export function bossCue(t: number) {
-  return [...BOSS_CUES].reverse().find((x) => t >= x.offset) ?? BOSS_CUES[0];
+  return [...cues].reverse().find((x) => t >= x.offset) ?? cues[0];
 }
 export function bossEnergy(t: number) {
-  const cue = bossCue(t);
-  return Math.min(
-    1,
-    (cue.envelope[Math.floor((t - cue.offset) / 0.02)] ?? 0) * 5,
-  );
+  return Math.abs(Math.sin(t * 19)) * 0.65;
 }

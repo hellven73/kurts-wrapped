@@ -528,19 +528,10 @@ function Entry({
                     hint="All 20 are assumed attempted unless you change this."
                   />
                 </details>
-                <label className="music-picker">
-                  Background music
-                  <select
-                    value={value.music ?? "trailer"}
-                    onChange={(e) => set("music", e.target.value as MusicStyle)}
-                  >
-                    {MUSIC_STYLES.map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <MusicPicker
+                  value={value.music ?? "trailer"}
+                  onChange={(v) => set("music", v)}
+                />
                 <label className="rage-option">
                   <input
                     type="checkbox"
@@ -1397,26 +1388,16 @@ function Film({
           >
             <Share2 size={17} /> Share the lore
           </button>
-          <label className="music-picker">
-            Background music
-            <select
-              aria-label="Background music"
-              value={music}
-              disabled={!ready || musicBusy || busy}
-              onChange={(e) => void changeMusic(e.target.value as MusicStyle)}
-            >
-              {MUSIC_STYLES.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.label}
-                </option>
-              ))}
-            </select>
-            <small>
-              {musicBusy
-                ? "Mixing your track…"
-                : "Switch here. Your chosen track is included in the download."}
-            </small>
-          </label>
+          <MusicPicker
+            value={music}
+            disabled={!ready || musicBusy || busy}
+            onChange={(v) => void changeMusic(v)}
+          />
+          <p className="music-hint" aria-live="polite">
+            {musicBusy
+              ? "Mixing your track…"
+              : "Your track goes in the download, too."}
+          </p>
           <div className="quality-controls">
             <span>
               <Settings2 size={15} /> PLAYBACK SETTINGS
@@ -1639,5 +1620,38 @@ export default function App() {
       setReduced={setReduced}
       demo={demo}
     />
+  );
+}
+
+function MusicPicker({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: MusicStyle;
+  onChange: (v: MusicStyle) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <fieldset className="music-picker" disabled={disabled}>
+      <legend>SET THE SOUNDTRACK</legend>
+      <div className="music-options">
+        {MUSIC_STYLES.map((x) => (
+          <button
+            type="button"
+            key={x.id}
+            aria-pressed={value === x.id}
+            onClick={() => onChange(x.id)}
+          >
+            <span className="music-bars" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            {x.label.split(" · ")[0]}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }

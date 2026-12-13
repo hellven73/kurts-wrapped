@@ -2405,29 +2405,84 @@ html[data-motion="reduced"] .hero-art {
 }
 
 .music-picker {
+  margin: 24px 0 8px;
+  padding: 18px 0 0;
+  border: 0;
+  border-top: 1px solid #ffffff21;
+  min-width: 0;
+}
+.music-picker legend {
+  padding: 0 12px 0 0;
+  font:
+    500 10px "Space Grotesk Variable",
+    sans-serif;
+  letter-spacing: 1.7px;
+  color: #aaa0b5;
+}
+.music-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.music-options button {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 22px 0;
-  color: #e9e4f3;
-  font-size: 14px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 5px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: #9d95a7;
+  font:
+    500 13px "Space Grotesk Variable",
+    sans-serif;
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background 0.18s,
+    border-color 0.18s;
 }
-.music-picker select {
-  width: 100%;
-  min-height: 48px;
-  padding: 12px;
-  background: #19171e;
-  color: #fff;
-  border: 1px solid #51475f;
-  border-radius: 9px;
-  font: inherit;
-  font-size: 16px;
+.music-options button[aria-pressed="true"] {
+  color: #c4fc45;
+  background: #c4fc450c;
+  border-color: #c4fc4540;
 }
-.music-picker small {
-  color: #a79aaf;
-  line-height: 1.5;
+.music-options button:hover {
+  color: #f4f0fa;
+  background: #ffffff08;
 }
-.music-picker select:focus-visible {
+.music-options button:focus-visible {
   outline: 2px solid #c4fc45;
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+.music-picker:disabled {
+  opacity: 0.5;
+}
+.music-options button:disabled {
+  cursor: wait;
+}
+.music-bars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 15px;
+}
+.music-bars i {
+  width: 2px;
+  height: 6px;
+  background: currentColor;
+}
+.music-bars i:nth-child(2) {
+  height: 13px;
+}
+.music-bars i:last-child {
+  height: 9px;
+}
+.music-hint {
+  font-size: 11px !important;
+  color: #8a8195 !important;
+  line-height: 1.5 !important;
+  margin: 10px 0 22px !important;
 }

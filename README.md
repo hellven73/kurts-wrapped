@@ -71,7 +71,7 @@ Caveat is a self-hosted handwriting font used sparingly for short margin notes, 
 
 The soundtrack is original deterministic DSP: four-chord synth pads, syncopated bass, plucks, echo, layered drums, risers and impact sounds. All preview and video export paths consume the same mixed PCM.
 
-The three fictional boss lines use the stock Microsoft en-SG-WayneNeural male Singaporean English voice, generated ahead of time through edge-tts. Packaged MP3 assets play locally; no student information is sent to a speech service. The character is not a recording or clone of Kurt. Speech timing drives captions and a measured amplitude envelope drives the cartoon mouth. Music ducks during each line. Voice synthesis is not an app dependency and requires no user account or key.
+The fictional boss sequence uses animated text and sound effects only. Spoken voice and packaged speech assets have been removed. Preview and exports contain the selected procedural music and effects.
 
 ## Music choices
 
