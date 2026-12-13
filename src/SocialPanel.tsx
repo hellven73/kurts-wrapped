@@ -116,6 +116,23 @@ export function SocialPanel({
           </label>
         ))}
       </fieldset>
+      <button
+        type="button"
+        className="status-preset"
+        aria-pressed={format === "portrait"}
+        onClick={() => setFormat("portrait")}
+      >
+        <span>
+          WhatsApp Status <small>Full-screen · 9:16</small>
+        </span>
+        <span aria-hidden="true">↗</span>
+      </button>
+      {format === "portrait" && (
+        <p className="status-hint">
+          Save the image, then add it in WhatsApp → Updates → My Status. Space
+          at the top and bottom keeps your text clear of the app controls.
+        </p>
+      )}
       <div className="studio-settings">
         <label>
           Card format
@@ -124,7 +141,7 @@ export function SocialPanel({
             onChange={(e) => setFormat(e.target.value as CardFormat)}
           >
             <option value="square">Square</option>
-            <option value="portrait">Portrait</option>
+            <option value="portrait">WhatsApp Status (9:16)</option>
             <option value="landscape">Landscape</option>
           </select>
           <small>{CARD_SIZES[format].join(" × ")} PNG</small>

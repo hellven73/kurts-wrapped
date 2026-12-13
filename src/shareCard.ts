@@ -167,6 +167,126 @@ export async function shareCard(
   }
   x.restore();
   x.fillStyle = fg;
+  if (format === "portrait") {
+    const label = (
+      s: string,
+      y: number,
+      size: number,
+      font = "Space Grotesk Variable",
+      colour = fg,
+    ) => {
+      x.fillStyle = colour;
+      x.font = `400 ${size}px "${font}"`;
+      x.fillText(s, m, y, w - m * 2);
+    };
+    x.fillStyle = light ? ink : bg;
+    x.fillRect(0, 0, w, 130);
+    x.save();
+    x.globalAlpha = 0.15;
+    x.strokeStyle = fg;
+    x.lineWidth = 2;
+    for (let i = 0; i < 7; i++) {
+      x.beginPath();
+      x.arc(w * 0.92, 580, 190 + i * 30, 0, Math.PI * 2);
+      x.stroke();
+    }
+    x.restore();
+    label("KURT’S WRAPPED / " + YEAR, 200, 30);
+    label(
+      r.name ? r.name + "’s year in maths." : "My year in maths.",
+      285,
+      49,
+      "Caveat",
+    );
+    x.save();
+    x.translate(840, 390);
+    x.rotate(0.14);
+    x.fillStyle = fg;
+    x.fillRect(-145, -45, 290, 70);
+    x.fillStyle = light ? ink : bg;
+    x.font = '400 32px "Bebas Neue"';
+    x.textAlign = "center";
+    x.fillText("YEAR COMPLETED", 0, 1);
+    x.restore();
+    const score = r.passed === undefined ? String(YEAR) : String(r.passed);
+    label(score, 850, 540, design === "notebook" ? "Caveat" : "Bebas Neue");
+    if (r.passed !== undefined) {
+      x.font = '400 540px "Bebas Neue"';
+      const offset = Math.min(x.measureText(score).width, 590);
+      x.fillStyle = fg;
+      x.font = '400 170px "Bebas Neue"';
+      x.fillText("/ " + TOTAL_TESTS, m + Math.max(330, offset + 70), 840, 390);
+      label("TESTS PASSED", 925, 33);
+    }
+    x.save();
+    x.strokeStyle = fg;
+    x.globalAlpha = 0.5;
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(m, 995);
+    x.lineTo(w - m, 995);
+    x.stroke();
+    x.restore();
+    let y = 1080;
+    const stats = [
+      ...(r.rate === undefined
+        ? []
+        : [Number(r.rate.toFixed(1)) + "% pass rate"]),
+      ...(r.detentions === undefined ? [] : [r.detentions + " detentions"]),
+    ];
+    if (stats.length) {
+      label(stats.join("   /   "), y, 39);
+      y += 110;
+    }
+    if (r.personality) {
+      const words = r.personality.toUpperCase().split(" ");
+      const lines: string[] = [];
+      let current = "";
+      x.font = '400 104px "Bebas Neue"';
+      for (const word of words) {
+        const next = current ? current + " " + word : word;
+        if (x.measureText(next).width > w - m * 2 && current) {
+          lines.push(current);
+          current = word;
+        } else current = next;
+      }
+      if (current) lines.push(current);
+      for (const line of lines) {
+        label(line, y, 104, "Bebas Neue");
+        y += 105;
+      }
+      y += 30;
+    }
+    if (r.achievements?.length) {
+      for (const a of r.achievements.slice(0, 2)) {
+        label("✦ " + a, y, 29);
+        y += 45;
+      }
+    }
+    label("you came. you calculated. you survived.", 1510, 43, "Caveat");
+    x.save();
+    x.translate(w - 130, 1470);
+    x.strokeStyle = fg;
+    x.lineWidth = 4;
+    for (let i = 0; i < 8; i++) {
+      x.rotate(Math.PI / 4);
+      x.beginPath();
+      x.moveTo(19, 0);
+      x.lineTo(43, 0);
+      x.stroke();
+    }
+    x.restore();
+    x.fillStyle = fg;
+    x.fillRect(m, 1600, w - m * 2, 2);
+    label("Make your Wrapped at:", 1670, 33);
+    label("hellven73.github.io/kurts-wrapped", 1720, 34);
+    return new Promise((resolve, reject) =>
+      c.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("PNG export failed."))),
+        "image/png",
+      ),
+    );
+  }
   if (r.name)
     text(
       r.name.toUpperCase(),
@@ -180,7 +300,7 @@ export async function shareCard(
   text(
     score,
     m,
-    landscape ? 380 : format === "portrait" ? 690 : 490,
+    landscape ? 380 : 490,
     design === "split" ? (landscape ? 220 : 285) : landscape ? 260 : 320,
     design === "notebook"
       ? "Caveat"
@@ -192,11 +312,11 @@ export async function shareCard(
     text(
       "TESTS PASSED",
       m,
-      landscape ? 423 : format === "portrait" ? 755 : 550,
+      landscape ? 423 : 550,
       landscape ? 24 : 32,
       "Space Grotesk Variable",
     );
-  const base = landscape ? 478 : format === "portrait" ? 1060 : 700;
+  const base = landscape ? 478 : 700;
   if (r.rate !== undefined)
     text(
       `${Number(r.rate.toFixed(1))}% PASS RATE`,

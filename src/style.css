@@ -3861,3 +3861,38 @@ header {
     transition: none;
   }
 }
+.status-preset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 18px 20px;
+  margin: 20px 0 16px;
+  border-radius: 16px;
+  border: 1px solid #ffffff20;
+  background: linear-gradient(110deg, #c9f45712, #a687ff0b);
+  color: #eee8f4;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+  font-size: 14px;
+}
+.status-preset[aria-pressed="true"] {
+  border-color: #c9f45788;
+}
+.status-preset small {
+  display: block;
+  margin-top: 5px;
+  color: #aaa1b3;
+  font-size: 11px;
+}
+.status-preset > span:last-child {
+  font-size: 24px;
+  color: var(--lime);
+}
+.share-drawer .status-hint {
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 0 0 20px;
+}
