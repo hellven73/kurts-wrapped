@@ -1,3 +1,4 @@
+import type { MusicStyle } from "./music";
 import { BOSS_CUES } from "./boss";
 import type { Scene } from "./director";
 const SR = 44100;
@@ -8,6 +9,7 @@ export async function soundtrack(
   duration: number,
   scenes: Scene[],
   zero: boolean,
+  style: MusicStyle = "trailer",
 ) {
   const samples = new Float32Array(Math.ceil(duration * SR));
   const detention = scenes.find((x) => x.id === "detention")!.start;
@@ -149,22 +151,47 @@ export async function soundtrack(
         effects += Math.sin(t * tau * 62) * Math.exp(-(rt % 1.25) * 13) * 0.1;
       const build = t % 8 > 7 ? fizz * 0.025 * ((t % 8) - 7) : 0;
       const fade = Math.max(0, Math.min(1, t / 0.25, (duration - t) / 1.2));
+      const cowbell =
+        (Math.sin(t * tau * leadHz * 0.5) * Math.sin(t * tau * leadHz * 0.741) +
+          Math.sin(t * tau * leadHz * 1.48) * 0.22) *
+        Math.exp(-eighth * 21) *
+        0.16;
+      const sub808 =
+        Math.tanh(Math.sin(t * tau * bassHz) * 2.8) *
+        Math.exp(-p * 4) *
+        0.19 *
+        sidechain;
+      const phonk =
+        kick * 1.15 +
+        clap * 0.85 +
+        hat * 1.7 +
+        openHat +
+        sub808 +
+        cowbell +
+        pad * 0.2;
+      const chill =
+        kick * 0.45 +
+        clap * 0.35 +
+        hat * 0.45 +
+        bass * 0.6 +
+        pad * 2.3 +
+        lead * 0.45 +
+        echo * 0.7;
+      const arrangement =
+        style === "phonk"
+          ? phonk
+          : style === "chill"
+            ? chill
+            : kick +
+              clap * drive +
+              hat +
+              openHat +
+              bass +
+              pad +
+              lead +
+              echo * 0.32;
       samples[i] =
-        Math.tanh(
-          (kick +
-            clap * drive +
-            hat +
-            openHat +
-            bass +
-            pad +
-            lead +
-            echo * 0.32 +
-            effects +
-            build) *
-            1.12,
-        ) *
-        fade *
-        0.82;
+        Math.tanh((arrangement + effects + build) * 1.12) * fade * 0.82;
     }
     await new Promise<void>((r) => setTimeout(r, 0));
   }

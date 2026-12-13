@@ -1,3 +1,4 @@
+import { MUSIC_STYLES, type MusicStyle } from "./music";
 import {
   useEffect,
   useLayoutEffect,
@@ -411,6 +412,7 @@ function Entry({
             attempted: value.attempted,
             detentions: value.detentions,
             rageMode: value.rageMode,
+            music: value.music,
           },
     );
     setErrors(issues);
@@ -526,6 +528,19 @@ function Entry({
                     hint="All 20 are assumed attempted unless you change this."
                   />
                 </details>
+                <label className="music-picker">
+                  Background music
+                  <select
+                    value={value.music ?? "trailer"}
+                    onChange={(e) => set("music", e.target.value as MusicStyle)}
+                  >
+                    {MUSIC_STYLES.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="rage-option">
                   <input
                     type="checkbox"
@@ -710,6 +725,7 @@ function Entry({
                         attempted: value.attempted,
                         detentions: value.detentions,
                         rageMode: value.rageMode,
+                        music: value.music,
                       })
                     }
                   >
@@ -787,6 +803,8 @@ function Film({
     [ready, setReady] = useState(false),
     [muted, setMuted] = useState(false),
     [volume, setVolume] = useState(0.65),
+    [music, setMusic] = useState<MusicStyle>(student.music ?? "trailer"),
+    [musicBusy, setMusicBusy] = useState(false),
     [low, setLow] = useState(window.innerWidth < 600),
     [exportOpen, setExportOpen] = useState(false),
     [busy, setBusy] = useState(false),
@@ -798,6 +816,29 @@ function Film({
     [error, setError] = useState(""),
     [result, setResult] = useState<{ blob: Blob; ext: string } | null>(null),
     [toast, setToast] = useState("");
+  const changeMusic = async (next: MusicStyle) => {
+    if (!director.current || musicBusy || busy) return;
+    const wasPlaying = playingRef.current;
+    setMusicBusy(true);
+    stop();
+    try {
+      const d = director.current;
+      const pcm = await soundtrack(
+        d.duration,
+        d.scenes,
+        student.detentions === 0,
+        next,
+      );
+      await audio.init(pcm);
+      setMusic(next);
+      setResult(null);
+      if (wasPlaying) await play(timeRef.current);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Music could not load.");
+    } finally {
+      setMusicBusy(false);
+    }
+  };
   const modalRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!exportOpen) return;
@@ -912,7 +953,12 @@ function Film({
       const d = new Director(canvas.current!, student, low, reduced);
       director.current = d;
       const [pcm] = await Promise.all([
-        soundtrack(d.duration, d.scenes, student.detentions === 0),
+        soundtrack(
+          d.duration,
+          d.scenes,
+          student.detentions === 0,
+          student.music,
+        ),
         d.warmup(),
       ]);
       if (disposed) return;
@@ -1067,7 +1113,7 @@ function Film({
     abort.current = new AbortController();
     try {
       const result = await renderVideo(
-        student,
+        { ...student, music },
         width,
         low,
         reduced,
@@ -1134,7 +1180,7 @@ function Film({
                 className={cx(current.id === s.id && "active")}
                 key={s.id}
                 onClick={() => seek(s.start)}
-                disabled={!ready}
+                disabled={!ready || musicBusy}
               >
                 <span>{String(i + 1).padStart(2, "0")}</span>
                 {s.label}
@@ -1198,7 +1244,7 @@ function Film({
             <button
               className="canvas-toggle"
               aria-label={playing ? "Pause film" : "Play film"}
-              disabled={!ready}
+              disabled={!ready || musicBusy}
               onClick={() => (playing ? stop() : void play())}
             >
               {!playing && ready && <Play size={44} fill="currentColor" />}
@@ -1212,7 +1258,7 @@ function Film({
               className="mobile-scene-select"
               aria-label="Jump to scene"
               value={current.id}
-              disabled={!ready}
+              disabled={!ready || musicBusy}
               onChange={(e) => {
                 const scene = scenes.find((x) => x.id === e.target.value);
                 if (scene) seek(scene.start);
@@ -1238,7 +1284,7 @@ function Film({
               max={duration}
               step="0.05"
               value={time}
-              disabled={!ready}
+              disabled={!ready || musicBusy}
               onChange={(e) => seek(Number(e.target.value))}
               style={
                 {
@@ -1249,14 +1295,14 @@ function Film({
             <div className="playback-row">
               <button
                 aria-label={playing ? "Pause" : "Play"}
-                disabled={!ready}
+                disabled={!ready || musicBusy}
                 onClick={() => (playing ? stop() : void play())}
               >
                 {playing ? <Pause size={19} /> : <Play size={19} />}
               </button>
               <button
                 aria-label="Replay"
-                disabled={!ready}
+                disabled={!ready || musicBusy}
                 onClick={() => {
                   seek(0);
                   void play(0);
@@ -1294,7 +1340,7 @@ function Film({
           <div className="mobile-film-actions">
             <button
               className="primary"
-              disabled={!ready}
+              disabled={!ready || musicBusy}
               onClick={() => {
                 stop();
                 setExportOpen(true);
@@ -1305,7 +1351,7 @@ function Film({
             </button>
             <button
               className="outline"
-              disabled={!ready}
+              disabled={!ready || musicBusy}
               onClick={() => void share()}
             >
               <Share2 size={16} /> Share
@@ -1328,7 +1374,7 @@ function Film({
           </p>
           <button
             className="primary wide"
-            disabled={!ready}
+            disabled={!ready || musicBusy}
             onClick={() => {
               stop();
               setExportOpen(true);
@@ -1339,18 +1385,38 @@ function Film({
           </button>
           <button
             className="outline wide"
-            disabled={!ready}
+            disabled={!ready || musicBusy}
             onClick={() => void saveCard()}
           >
             Save test summary as PNG <ArrowUpRight size={17} />
           </button>
           <button
             className="text-button share-button"
-            disabled={!ready}
+            disabled={!ready || musicBusy}
             onClick={() => void share()}
           >
             <Share2 size={17} /> Share the lore
           </button>
+          <label className="music-picker">
+            Background music
+            <select
+              aria-label="Background music"
+              value={music}
+              disabled={!ready || musicBusy || busy}
+              onChange={(e) => void changeMusic(e.target.value as MusicStyle)}
+            >
+              {MUSIC_STYLES.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
+            <small>
+              {musicBusy
+                ? "Mixing your track…"
+                : "Switch here. Your chosen track is included in the download."}
+            </small>
+          </label>
           <div className="quality-controls">
             <span>
               <Settings2 size={15} /> PLAYBACK SETTINGS

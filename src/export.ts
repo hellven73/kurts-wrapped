@@ -91,6 +91,7 @@ export async function renderVideo(
       director.duration,
       director.scenes,
       s.detentions === 0,
+      s.music,
     );
     if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
     if (format.id === "record") {

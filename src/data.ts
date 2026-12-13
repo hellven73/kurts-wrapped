@@ -1,3 +1,4 @@
+import type { MusicStyle } from "./music";
 export const TOTAL_TESTS = 20;
 export type CustomStat = { label: string; value: string };
 export type Student = {
@@ -6,6 +7,7 @@ export type Student = {
   attempted: number;
   detentions: number;
   rageMode: boolean;
+  music?: MusicStyle;
   passStreak?: number;
   failStreak?: number;
   teacher: string;
@@ -21,6 +23,7 @@ export const emptyStudent: Student = {
   attempted: TOTAL_TESTS,
   detentions: 0,
   rageMode: true,
+  music: "trailer",
   teacher: "",
   topic: "",
   achievement: "",
