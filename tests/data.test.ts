@@ -17,7 +17,7 @@ test("zero, perfect, partial and high detention cases remain independent", () =>
       for (const detentions of [0, 1, 20, 99999]) {
         const s = { ...base, attempted, passed, detentions };
         assert.deepEqual(validate(s), []);
-        assert.equal(rate(s), (passed / TOTAL_TESTS) * 100);
+        assert.equal(rate(s), (passed * 100) / TOTAL_TESTS);
         assert.equal(s.attempted - s.passed, attempted - passed);
       }
   assert.equal(personality({ ...base, passed: 20 }).title, "The Untouchable");

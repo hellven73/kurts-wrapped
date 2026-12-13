@@ -5,6 +5,7 @@ import {
   emptyStudent,
   validate,
   personality,
+  rate,
   achievements,
 } from "./shared/data.ts";
 import { TOTAL_TESTS, YEAR } from "./shared/config.ts";
@@ -141,7 +142,7 @@ Deno.serve(async (req) => {
       music: s.music,
       ...(v.name ? { name: s.name } : {}),
       ...(v.passed ? { passed: s.passed, attempted: s.attempted } : {}),
-      ...(v.rate ? { rate: (s.passed / TOTAL_TESTS) * 100 } : {}),
+      ...(v.rate ? { rate: rate(s) } : {}),
       ...(v.personality ? { personality: personality(s).title } : {}),
       ...(v.achievements ? { achievements: achievements(s) } : {}),
       ...(v.detentions ? { detentions: s.detentions } : {}),

@@ -3,6 +3,7 @@ import {
   emptyStudent,
   validate,
   personality,
+  rate,
   achievements,
   type Student,
 } from "./data";
@@ -45,7 +46,7 @@ export function publicResult(s: Student, v: Visibility): Omit<Published, "id"> {
     music: s.music,
     ...(v.name ? { name: s.name } : {}),
     ...(v.passed ? { passed: s.passed, attempted: s.attempted } : {}),
-    ...(v.rate ? { rate: (s.passed / TOTAL_TESTS) * 100 } : {}),
+    ...(v.rate ? { rate: rate(s) } : {}),
     ...(v.personality ? { personality: personality(s).title } : {}),
     ...(v.achievements ? { achievements: achievements(s) } : {}),
     ...(v.detentions ? { detentions: s.detentions } : {}),

@@ -30,7 +30,7 @@ export const emptyStudent: Student = {
   message: "",
   custom: [],
 };
-export const rate = (s: Student) => (s.passed / TOTAL_TESTS) * 100;
+export const rate = (s: Student) => (s.passed * 100) / TOTAL_TESTS;
 export function validate(s: Student) {
   const errors: string[] = [];
   if (!s.name.trim() || s.name.length > 32)

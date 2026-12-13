@@ -64,6 +64,13 @@ test("SQL enforces the edition, score limits, uniqueness, RLS and publication th
       { total: TOTAL_TESTS, year: YEAR, attempted: 21 },
     ]),
   );
+  await db.query(insert, [
+    "rounding",
+    YEAR,
+    TOTAL_TESTS,
+    11,
+    { total: TOTAL_TESTS, year: YEAR, rate: 55.00000000000001 },
+  ]);
   await db.exec("set role anon");
   await assert.rejects(() => db.query("select * from wrapped_results"));
   await assert.rejects(() => db.query("select wrapped_take_slot('x')"));

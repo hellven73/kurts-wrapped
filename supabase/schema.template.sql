@@ -6,7 +6,7 @@ create table if not exists public.wrapped_results (
  passed integer not null check (passed between 0 and __TOTAL__),
  public_payload jsonb not null check (jsonb_typeof(public_payload)='object' and public_payload @> '{"total":__TOTAL__,"year":__YEAR__}'::jsonb),
  check (not(public_payload ? 'passed') or (public_payload->>'passed')::int=passed),
- check (not(public_payload ? 'rate') or (public_payload->>'rate')::numeric=passed*100.0/__TOTAL__),
+ check (not(public_payload ? 'rate') or abs((public_payload->>'rate')::numeric-passed*100.0/__TOTAL__) < 0.000000001),
  check (not(public_payload ? 'attempted') or (public_payload->>'attempted')::int between passed and __TOTAL__),
  check (not(public_payload ? 'detentions') or (public_payload->>'detentions')::int between 0 and 99999),
  preview_png text check (length(preview_png) <= 1400000),
