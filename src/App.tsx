@@ -1,6 +1,12 @@
+import { shareCard } from "./shareCard";
+import { publicResult, defaultVisibility } from "./social";
+import { SocialPanel } from "./SocialPanel";
+import { SharedResult } from "./SharedResult";
+import { TAGLINE, WEEKS } from "./config";
 import { MUSIC_STYLES, type MusicStyle } from "./music";
 import {
   useEffect,
+  useMemo,
   useLayoutEffect,
   useRef,
   useState,
@@ -158,8 +164,8 @@ function HeroArt({ reduced }: { reduced: boolean }) {
         </strong>
       </div>
       <div className="art-bottom">
-        <span>20 TESTS</span>
-        <span>52 WEEKS</span>
+        <span>{TOTAL_TESTS} TESTS</span>
+        <span>{WEEKS} WEEKS</span>
         <span>YOUR STORY</span>
       </div>
     </div>
@@ -198,7 +204,7 @@ function Home({
               <br />
               <span className="math-word">NUMBERS.</span>
             </h1>
-            <p className="hero-tag">20 tests. 52 weeks. Questionable sanity.</p>
+            <p className="hero-tag">{TAGLINE}</p>
             <p className="hero-description">
               Your tests, detentions and everything in between.
               <br />
@@ -214,7 +220,7 @@ function Home({
             </div>
             <div className="privacy-line">
               <ShieldCheck size={15} />
-              <span>No login. Your stats stay here.</span>
+              <span>No account. Private until you share.</span>
             </div>
           </div>
           <HeroArt reduced={reduced} />
@@ -226,10 +232,10 @@ function Home({
         </section>
         <div className="year-index">
           <span>
-            <b>20</b> tests
+            <b>{TOTAL_TESTS}</b> tests
           </span>
           <span>
-            <b>52</b> weeks
+            <b>{WEEKS}</b> weeks
           </span>
           <span>One year. Your version.</span>
         </div>
@@ -265,8 +271,8 @@ function Home({
               <div>
                 <h3>Keep a copy.</h3>
                 <p>
-                  Save your video and share card. Your data never leaves your
-                  device.
+                  Save your video and share card. Only your selected results are
+                  published.
                 </p>
               </div>
             </article>
@@ -451,7 +457,7 @@ function Entry({
             <p>
               Stored only in this tab.
               <br />
-              Nothing is uploaded or added to a public leaderboard.
+              Nothing is uploaded until you explicitly publish selected results.
             </p>
           </div>
         </aside>
@@ -501,14 +507,15 @@ function Entry({
                 </div>
                 <details className="attempts">
                   <summary>
-                    Didn’t attempt all 20 tests? <ChevronDown size={16} />
+                    Didn’t attempt all {TOTAL_TESTS} tests?{" "}
+                    <ChevronDown size={16} />
                   </summary>
                   <NumberField
                     label="Tests attempted"
                     value={value.attempted}
                     max={TOTAL_TESTS}
                     onChange={(v) => set("attempted", v)}
-                    hint="All 20 are assumed attempted unless you change this."
+                    hint={`All ${TOTAL_TESTS} are assumed attempted unless you change this.`}
                   />
                 </details>
                 <MusicPicker
@@ -719,13 +726,6 @@ function PersonalityRules({
       </summary>
       <p>{personality(student).rule}</p>
       <p>
-        Rules are checked in order: 20 passes + zero detentions → Untouchable;
-        20 passes → Final Boss; 20+ detentions → Detention DLC Owner; 90%+
-        passed → Academic Weapon; 10+ passing streak → Locked-In Legend; 75%+
-        passed → Calculator Overlord; 50%+ and 5+ detentions → Mathematical
-        Menace; otherwise → Professional Survivor. No attempts → Next Chapter.
-      </p>
-      <p>
         Detentions never count as failed tests. Comeback titles require
         improvement data and are not assigned here.
       </p>
@@ -740,7 +740,9 @@ function Film({
   setReduced,
   audio,
   demo,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   student: Student;
   onEdit: () => void;
   onHome: () => void;
@@ -774,7 +776,15 @@ function Film({
     [selected, setSelected] = useState(""),
     [error, setError] = useState(""),
     [result, setResult] = useState<{ blob: Blob; ext: string } | null>(null),
-    [toast, setToast] = useState("");
+    [toast, setToast] = useState(""),
+    [logoTaps, setLogoTaps] = useState(0),
+    [glitched, setGlitched] = useState(false),
+    [glitchUnlocked, setGlitchUnlocked] = useState(false);
+  useEffect(() => {
+    if (!glitched) return;
+    const timer = setTimeout(() => setGlitched(false), 4000);
+    return () => clearTimeout(timer);
+  }, [glitched]);
   const changeMusic = async (next: MusicStyle) => {
     if (!director.current || musicBusy || busy) return;
     const wasPlaying = playingRef.current;
@@ -798,6 +808,10 @@ function Film({
       setMusicBusy(false);
     }
   };
+  const sharingStudent = useMemo(
+    () => ({ ...student, music }),
+    [student, music],
+  );
   const modalRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!exportOpen) return;
@@ -1030,7 +1044,14 @@ function Film({
   }, [ready, exportOpen]);
   const saveCard = async () => {
     try {
-      download(await cardBlob(student), "kurts-wrapped-2026-card.png");
+      download(
+        await shareCard(
+          publicResult(student, defaultVisibility),
+          "portrait",
+          "poster",
+        ),
+        "kurts-wrapped-2026-card.png",
+      );
       setToast("Your test summary is ready to save.");
     } catch (e) {
       setError((e as Error).message);
@@ -1038,7 +1059,11 @@ function Film({
   };
   const share = async () => {
     try {
-      const blob = await cardBlob(student);
+      const blob = await shareCard(
+        publicResult(student, defaultVisibility),
+        "portrait",
+        "poster",
+      );
       const file = new File([blob], "kurts-wrapped-2026-card.png", {
         type: "image/png",
       });
@@ -1102,7 +1127,23 @@ function Film({
   return (
     <>
       <header>
-        <button className="brand home-button" onClick={onHome}>
+        <button
+          className="brand home-button"
+          onClick={() => {
+            if (timeRef.current >= duration - 7) {
+              const taps = logoTaps + 1;
+              setLogoTaps(taps);
+              if (taps === 7) {
+                setGlitched(true);
+                setGlitchUnlocked(true);
+                setToast(
+                  "Achievement unlocked: The Glitch. Seven signals. One hidden frequency.",
+                );
+                return;
+              }
+            } else onHome();
+          }}
+        >
           <span className="brand-symbol">
             k<span>✳</span>
           </span>
@@ -1116,6 +1157,21 @@ function Film({
           <ArrowLeft size={16} /> Edit my numbers
         </button>
       </header>
+      {glitched && (
+        <div
+          className="glitch-reveal"
+          role="status"
+          onAnimationEnd={() => setGlitched(false)}
+        >
+          <span>THE GLITCH</span>
+          <strong>
+            Seven signals.
+            <br />
+            One hidden frequency.
+          </strong>
+          <small>Achievement unlocked · SIGNAL FOUND</small>
+        </div>
+      )}
       <main className="film-page">
         <div className="film-side">
           <div className="eyebrow">
@@ -1208,6 +1264,23 @@ function Film({
             >
               {!playing && ready && <Play size={44} fill="currentColor" />}
             </button>
+            {time >= duration && (
+              <div className="final-actions">
+                <button className="outline" onClick={() => void play(0)}>
+                  Replay
+                </button>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    document.querySelector(".social-studio")?.scrollIntoView({
+                      behavior: reduced ? "instant" : "smooth",
+                    })
+                  }
+                >
+                  Share your year
+                </button>
+              </div>
+            )}
           </div>
           <div className="player-now">
             <span className="desktop-scene-label">
@@ -1352,6 +1425,18 @@ function Film({
           >
             <Share2 size={17} /> Share your Wrapped
           </button>
+          {!readOnly && (
+            <button
+              className="text-button social-jump"
+              onClick={() =>
+                document
+                  .querySelector(".social-studio")
+                  ?.scrollIntoView({ behavior: reduced ? "instant" : "smooth" })
+              }
+            >
+              Choose share card & privacy <ArrowRight size={15} />
+            </button>
+          )}
           <MusicPicker
             value={music}
             disabled={!ready || musicBusy || busy}
@@ -1388,6 +1473,15 @@ function Film({
             </small>
           </div>
           <PersonalityRules student={student} mobile />
+          {!readOnly && (
+            <SocialPanel
+              student={sharingStudent}
+              glitchUnlocked={glitchUnlocked}
+            />
+          )}
+          <button className="text-button" onClick={() => void play(0)}>
+            Replay my Wrapped
+          </button>
           <div className="film-stats">
             <span>{formatRate(student)} PASS RATE</span>
             <span>{student.detentions} DETENTIONS</span>
@@ -1431,7 +1525,7 @@ function Film({
             <h2 id="export-title">Save the evidence.</h2>
             <p>
               Rendered directly from the animation timeline. Your data and video
-              stay on this device.
+              stay private unless you choose to publish them.
             </p>
             <label className="select-label">
               Resolution
@@ -1539,7 +1633,8 @@ export default function App() {
     [reduced, setReduced] = useState(
       matchMedia("(prefers-reduced-motion: reduce)").matches,
     ),
-    [demo, setDemo] = useState(false);
+    [demo, setDemo] = useState(false),
+    [readOnly, setReadOnly] = useState(false);
   useEffect(() => {
     document.documentElement.dataset.motion = reduced ? "reduced" : "full";
   }, [reduced]);
@@ -1556,9 +1651,30 @@ export default function App() {
     window.scrollTo(0, 0);
   };
   useEffect(() => () => audio.current?.dispose(), []);
+  const sharedId =
+    new URLSearchParams(location.hash.slice(1)).get("id") ??
+    new URLSearchParams(location.search).get("id");
+  if (sharedId && page === "home")
+    return (
+      <SharedResult
+        id={sharedId}
+        onCreate={() => {
+          history.replaceState(null, "", location.pathname);
+          setReadOnly(false);
+          setPage("entry");
+        }}
+        onReplay={(s) => {
+          setReadOnly(true);
+          start(s);
+        }}
+      />
+    );
   return page === "home" ? (
     <Home
-      onCreate={() => setPage("entry")}
+      onCreate={() => {
+        setReadOnly(false);
+        setPage("entry");
+      }}
       onExample={() => start(example(), true)}
       reduced={reduced}
       setReduced={setReduced}
@@ -1576,13 +1692,18 @@ export default function App() {
       student={film!}
       audio={audio.current!}
       onEdit={() => {
-        setStudent(film!);
+        if (readOnly) {
+          history.replaceState(null, "", location.pathname);
+          setReadOnly(false);
+        }
+        setStudent(readOnly ? structuredClone(emptyStudent) : film!);
         setPage("entry");
       }}
       onHome={() => setPage("home")}
       reduced={reduced}
       setReduced={setReduced}
       demo={demo}
+      readOnly={readOnly}
     />
   );
 }

@@ -1,3 +1,5 @@
+import { WEEKS, PERFECT } from "./config";
+import { rareIdentity } from "./data";
 import gsap from "gsap";
 import * as THREE from "three";
 import {
@@ -24,7 +26,9 @@ export function scenesFor(s: Student): Scene[] {
   return [
     ["intro", "Cold open", 6],
     ["name", "You’re up", 4],
-    ["passes", "Your test run", 7],
+    ...(s.passed === TOTAL_TESTS
+      ? [["perfect", "The perfect season", 15]]
+      : [["passes", "Your test run", 7]]),
     ["rate", "Did it math?", 6],
 
     ["detention", "The plot twist", 7],
@@ -39,6 +43,9 @@ export function scenesFor(s: Student): Scene[] {
       : []),
     ["personality", "Your build", 7],
     ["recap", "Your tests", 7],
+    ...(s.passed >= TOTAL_TESTS - 1
+      ? [["ending", "After the credits", 7]]
+      : []),
   ].map(([id, label, duration]) => {
     const r = {
       id: id as string,
@@ -55,6 +62,155 @@ const ease = (x: number) => 1 - Math.pow(1 - clamp(x), 4);
 const fract = (x: number) => x - Math.floor(x);
 const rnd = (n: number) => fract(Math.sin(n * 78.233 + 12.9898) * 43758.5453);
 export class Director {
+  emblem(x: number, y: number, r: number, color: string, u: number) {
+    const c = this.ctx;
+    c.save();
+    c.translate(x, y);
+    c.strokeStyle = color;
+    c.lineWidth = 2;
+    c.rotate(this.reduced ? 0 : u * 0.12);
+    c.strokeRect(-r, -r, r * 2, r * 2);
+    c.rotate(Math.PI / 4);
+    c.strokeRect(-r * 0.72, -r * 0.72, r * 1.44, r * 1.44);
+    c.restore();
+  }
+  perfectScene(u: number) {
+    const c = this.ctx,
+      s = this.student,
+      id = rareIdentity(s)!;
+    c.fillStyle = "#090c0b";
+    c.fillRect(0, 0, 540, 960);
+    if (u < 4) {
+      this.text(String(TOTAL_TESTS - 1), 270, 455, 300, "#e8e5dc");
+      this.label(u < 2 ? "ONE MORE." : "WAIT FOR IT.", 670, "#a3a29a");
+      this.ring(270, 440, 205 + Math.min(u, 2) * 4, "#ffffff22", 1);
+    } else if (u < 9) {
+      const v = u - 4;
+      c.save();
+      c.translate(270, 450);
+      c.scale(
+        this.reduced ? 1 : 1 + 0.06 * Math.sin(v * 2) * Math.exp(-v),
+        this.reduced ? 1 : 1 + 0.06 * Math.sin(v * 2) * Math.exp(-v),
+      );
+      this.text(
+        v < 2 ? String(TOTAL_TESTS) : PERFECT,
+        0,
+        0,
+        v < 2 ? 300 : 210,
+        id.color,
+      );
+      c.restore();
+      this.text("PERFECT SCORE.", 270, 625, 67);
+      for (let i = 0; i < 6; i++)
+        this.ring(
+          270,
+          450,
+          Math.min(700, Math.max(0, v * 110 - i * 35)),
+          id.color + "44",
+          2,
+        );
+    } else if (u < 12) {
+      this.text(
+        id.kind === "orbit" ? "THE" : "THE FINAL",
+        270,
+        330,
+        85,
+        id.color,
+      );
+      this.text(
+        id.kind === "orbit" ? "UNTOUCHABLE" : "BOSS.",
+        270,
+        470,
+        id.kind === "orbit" ? 95 : 180,
+        id.color,
+      );
+      this.emblem(270, 680, 70, id.color, u);
+    } else {
+      this.emblem(270, 330, 110, id.color, u);
+      this.text(PERFECT, 270, 340, 100, id.color);
+      this.label(id.emblem, 530, id.color);
+      this.text(s.name.toUpperCase(), 270, 640, 70);
+      this.label("A PERFECT SEASON. YOURS TO KEEP.", 770, id.color);
+    }
+  }
+  rareScene(u: number) {
+    const c = this.ctx,
+      id = rareIdentity(this.student)!;
+    c.fillStyle = id.ink;
+    c.fillRect(0, 0, 540, 960);
+    c.strokeStyle = id.color;
+    c.lineWidth = 2;
+    const motion = this.reduced ? 1 : ease(u / 1.5);
+    if (id.kind === "orbit") {
+      for (let i = 0; i < 5; i++)
+        this.ring(
+          270,
+          415,
+          100 + i * 34 + Math.sin(this.reduced ? 0 : u) * 8,
+          id.color + "55",
+          2,
+        );
+    }
+    if (id.kind === "monolith") {
+      for (let i = 0; i < 7; i++) {
+        c.fillStyle = id.color + (i % 2 ? "28" : "12");
+        c.fillRect(40 + i * 70, 100 + (1 - motion) * i * 45, 40, 680);
+      }
+    }
+    if (id.kind === "missing") {
+      for (let i = 0; i < TOTAL_TESTS; i++) {
+        c.globalAlpha = i === TOTAL_TESTS - 1 ? 0.15 : 0.75;
+        c.strokeRect(62 + (i % 5) * 85, 150 + Math.floor(i / 5) * 85, 65, 65);
+      }
+      c.globalAlpha = 1;
+    }
+    if (id.kind === "split") {
+      c.fillStyle = id.color + "35";
+      c.fillRect(270, 0, 270, 960);
+      this.text("½", 270, 325, 260, id.color);
+    }
+    if (id.kind === "lock") {
+      for (let i = 0; i < 4; i++) {
+        const inset = 40 + i * 30;
+        c.strokeRect(inset, 120 + inset, 540 - inset * 2, 580 - inset * 2);
+      }
+      this.text("↗", 270, 350, 170, id.color);
+    }
+    this.label("YOUR YEAR. A DIFFERENT CLASS.", 105, id.color);
+    const words = personality(this.student)
+      .title.toUpperCase()
+      .replace("THE ", "")
+      .split(" ");
+    words.forEach((w, i) => {
+      const shift = this.reduced ? 0 : (1 - ease((u - i * 0.12) * 2)) * 450;
+      const font =
+        id.kind === "orbit" || id.kind === "split"
+          ? "Space Grotesk Variable"
+          : id.kind === "missing"
+            ? "Caveat"
+            : "Bebas Neue";
+      if (id.kind === "monolith")
+        for (let z = 7; z > 0; z--)
+          this.text(
+            w,
+            270 + z + shift * (i % 2 ? 1 : -1),
+            540 + i * 90 + z,
+            105,
+            "#684c24",
+          );
+      this.text(
+        w,
+        270 + shift * (i % 2 ? 1 : -1),
+        540 + i * 90,
+        font === "Space Grotesk Variable" ? 73 : 105,
+        id.color,
+        "center",
+        font,
+      );
+    });
+    this.paragraph(id.message, 270, 780, 22, id.color);
+    this.label(id.emblem, 880, id.color);
+  }
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   student: Student;
@@ -558,7 +714,7 @@ export class Director {
       const local = u - k * 2;
       const intro = [
         [String(TOTAL_TESTS), "TESTS."],
-        ["52", "WEEKS."],
+        [String(WEEKS), "WEEKS."],
         ["ONE", "UNFORGETTABLE YEAR."],
       ][k];
       this.mesh(mt, 420, 1.2);
@@ -592,7 +748,10 @@ export class Director {
         460,
       );
       c.restore();
-      this.label(`${TOTAL_TESTS} tests. 52 weeks. Questionable sanity.`, 790);
+      this.label(
+        `${TOTAL_TESTS} tests. ${WEEKS} weeks. Questionable sanity.`,
+        790,
+      );
       this.particles(mt, "#c6f64d");
       if (!this.reduced)
         this.tape(
@@ -727,13 +886,7 @@ export class Director {
         c.stroke();
       }
       c.restore();
-      this.text(
-        p === null ? "N/A" : `${Math.round(p * ease(u / 1.5))}%`,
-        270,
-        420,
-        135,
-        ink,
-      );
+      this.text(`${Math.round(p * ease(u / 1.5))}%`, 270, 420, 135, ink);
       this.label("OF ATTEMPTED TESTS PASSED", 670);
       this.paragraph(
         p === null
@@ -876,69 +1029,125 @@ export class Director {
         c.restore();
       });
       this.label(`${idx + 1} / ${groups}  ·  THE LORE IS CANON`, 900, accent);
-    } else if (scene.id === "personality") {
-      if (!this.reduced) {
-        c.save();
-        c.globalAlpha = 0.08;
-        this.text(
-          "YOUR BUILD",
-          270 + Math.sin(mt * 0.4) * 100,
-          330,
-          180,
-          "#c7fa4c",
-          "center",
-          "Bebas Neue",
-          700,
-        );
-        c.restore();
-      }
-      this.mesh(
-        mt * 1.5,
-        390,
-        1.15 + (!this.reduced ? Math.sin(u * 0.5) * 0.12 : 0),
+    } else if (scene.id === "perfect") {
+      this.perfectScene(u);
+    } else if (scene.id === "ending") {
+      c.fillStyle = "#0d1010";
+      c.fillRect(0, 0, 540, 960);
+      const lines =
+        s.passed === TOTAL_TESTS
+          ? s.detentions === 0
+            ? [
+                "Every test.",
+                "Not a single detention.",
+                "You didn’t survive Kurt’s.",
+                "You completed it.",
+              ]
+            : [
+                `${TOTAL_TESTS} tests.`,
+                `${TOTAL_TESTS} passes.`,
+                "Nothing left to prove.",
+              ]
+          : [
+              `${TOTAL_TESTS - 1} out of ${TOTAL_TESTS}.`,
+              "Somewhere, one test",
+              "is still celebrating.",
+            ];
+      const n = Math.min(
+        lines.length,
+        Math.floor(Math.max(0, u - 0.5) / 1.1) + 1,
       );
-      this.label("YOUR 2026 BUILD JUST DROPPED.", 160, accent);
-      const words = personality(s)
-        .title.toUpperCase()
-        .replace("THE ", "")
-        .split(" ");
-      c.save();
-      c.translate(270, 490 + (1 - en) * 250);
-      c.transform(
-        this.reduced ? 1 : 0.93 + Math.sin(mt * 0.8) * 0.07,
-        this.reduced ? 0 : Math.sin(mt * 0.5) * 0.045,
-        -0.06,
-        1,
-        0,
-        0,
-      );
-      words.forEach((w, i) => {
-        c.save();
-        const arrive = this.reduced ? 1 : ease((u - i * 0.09) * 2.8);
-        c.translate((1 - arrive) * (i % 2 ? 700 : -700), 0);
-        for (let layer = 12; layer > 0; layer--)
+      lines
+        .slice(0, n)
+        .forEach((line, i) =>
           this.text(
-            w,
-            layer * 0.7,
-            i * 100 + layer * 0.9,
-            110,
-            layer > 7 ? "#432063" : "#69409a",
-          );
-        this.text(w, 0, i * 100, 110, i % 2 ? "#f5f2ee" : "#c7fa4c");
-        c.restore();
-      });
-      c.restore();
-      this.paragraph(personality(s).rule, 270, 790, 19, "#d8c9ef");
-      this.particles(mt, "#e4adff", true);
-      if (!this.reduced)
-        this.tape(
-          "BUILD REVEALED / " + personality(s).title.toUpperCase(),
-          mt,
-          880,
-          "#1d1028",
-          "#c7fa4c",
-          -0.045,
+            line,
+            270,
+            300 + i * 75,
+            39,
+            "#f1eee4",
+            "center",
+            "Space Grotesk Variable",
+            470,
+          ),
         );
+      if (u > 4.8) {
+        this.emblem(270, 760, 60, rareIdentity(s)?.color ?? "#c7fa4c", u);
+        this.label(rareIdentity(s)?.emblem ?? "ONE MARK AWAY", 870);
+      }
+    } else if (scene.id === "personality") {
+      if (rareIdentity(s)) {
+        this.rareScene(u);
+      } else {
+        if (!this.reduced) {
+          c.save();
+          c.globalAlpha = 0.08;
+          this.text(
+            "YOUR BUILD",
+            270 + Math.sin(mt * 0.4) * 100,
+            330,
+            180,
+            "#c7fa4c",
+            "center",
+            "Bebas Neue",
+            700,
+          );
+          c.restore();
+        }
+        this.mesh(
+          mt * 1.5,
+          390,
+          1.15 + (!this.reduced ? Math.sin(u * 0.5) * 0.12 : 0),
+        );
+        this.label("YOUR 2026 BUILD JUST DROPPED.", 160, accent);
+        const words = personality(s)
+          .title.toUpperCase()
+          .replace("THE ", "")
+          .split(" ");
+        c.save();
+        c.translate(270, 490 + (1 - en) * 250);
+        c.transform(
+          this.reduced ? 1 : 0.93 + Math.sin(mt * 0.8) * 0.07,
+          this.reduced ? 0 : Math.sin(mt * 0.5) * 0.045,
+          -0.06,
+          1,
+          0,
+          0,
+        );
+        words.forEach((w, i) => {
+          c.save();
+          const arrive = this.reduced ? 1 : ease((u - i * 0.09) * 2.8);
+          c.translate((1 - arrive) * (i % 2 ? 700 : -700), 0);
+          for (let layer = 12; layer > 0; layer--)
+            this.text(
+              w,
+              layer * 0.7,
+              i * 100 + layer * 0.9,
+              110,
+              layer > 7 ? "#432063" : "#69409a",
+            );
+          this.text(w, 0, i * 100, 110, i % 2 ? "#f5f2ee" : "#c7fa4c");
+          c.restore();
+        });
+        c.restore();
+        this.paragraph(
+          rareIdentity(s)?.message ?? personality(s).rule,
+          270,
+          790,
+          19,
+          "#d8c9ef",
+        );
+        this.particles(mt, "#e4adff", true);
+        if (!this.reduced)
+          this.tape(
+            "BUILD REVEALED / " + personality(s).title.toUpperCase(),
+            mt,
+            880,
+            "#1d1028",
+            "#c7fa4c",
+            -0.045,
+          );
+      }
     } else if (scene.id === "recap") {
       c.save();
       if (!this.reduced) {
@@ -1028,7 +1237,7 @@ export class Director {
     c.fillStyle = "#ffffff25";
     c.fillRect(-190, -119, 380, 1);
     [
-      [String(s.passed), `PASSED / ${s.attempted}`],
+      [String(s.passed), `PASSED / ${TOTAL_TESTS}`],
       [formatRate(s), "PASS RATE"],
       [String(s.detentions), "DETENTIONS"],
     ].forEach(([a, b], i) => {

@@ -10,9 +10,11 @@ export async function soundtrack(
   zero: boolean,
   style: MusicStyle = "trailer",
 ) {
+  const perfect = scenes.find((x) => x.id === "perfect");
   const samples = new Float32Array(Math.ceil(duration * SR));
   const detention = scenes.find((x) => x.id === "detention")!.start;
-  const results = scenes.find((x) => x.id === "passes")!.start;
+  const results =
+    scenes.find((x) => x.id === "passes")?.start ?? perfect?.start ?? 0;
   const title = scenes.find((x) => x.id === "personality")!.start;
   const recap = scenes.find((x) => x.id === "recap")?.start ?? duration;
   const roots = [41.2034, 32.7032, 49, 36.7081];
@@ -144,6 +146,17 @@ export async function soundtrack(
       const ct = t - results;
       if (ct >= 0 && ct < 1.2)
         effects += fizz * Math.exp(-(ct % 0.08) * 100) * 0.05;
+
+      if (perfect) {
+        const v = t - perfect.start;
+        if (v >= 0 && v < 4) {
+          samples[i] =
+            Math.sin(t * tau * 45) * 0.035 * Math.exp(-(v % 0.5) * 13);
+          continue;
+        }
+        if (v >= 4 && v < 5)
+          effects += Math.sin(t * tau * 41.2034) * 0.3 * Math.exp(-(v - 4) * 4);
+      }
       const build = t % 8 > 7 ? fizz * 0.025 * ((t % 8) - 7) : 0;
       const fade = Math.max(0, Math.min(1, t / 0.25, (duration - t) / 1.2));
       const cowbell =

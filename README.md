@@ -2,7 +2,7 @@
 
 20 tests. 52 weeks. Questionable sanity.
 
-Unofficial, student-made entertainment, unaffiliated with Kurt’s Mathematics Centre. No accounts, analytics, external APIs, uploads or backend. Student data exists only in memory in the current browser tab. Sharing uses the device’s share sheet or copies the public site URL, without putting statistics into URLs.
+Unofficial, student-made entertainment, unaffiliated with Kurt’s Mathematics Centre. Films and cards run locally. Optional published results require the separately configured backend described in [BACKEND_SETUP.md](BACKEND_SETUP.md); nothing is uploaded before explicit publication. No leaderboard is included.
 
 ## Run
 
@@ -21,7 +21,7 @@ Vite serves `/kurts-wrapped/`. GitHub Actions builds and deploys `main` to GitHu
 
 One deterministic Canvas 2D renderer drives preview and export. A paused GSAP timeline controls quick scene entrances, whip zooms, iris cuts, staggered shutter wipes and foreground camera transformations; Three.js renders a lit metallic torus knot and wireframe halo into the same canvas. Seeded particles, animated typography, percentage arcs, procedural symbols, beat envelopes and scene wipes use absolute timeline time. Seeking produces the same frame. Reduced motion removes camera transforms, rotation, particles and shake; low-power mode replaces WebGL geometry with mathematical vector rings.
 
-The film lasts 44 seconds, and up to 62 seconds with optional details. Every extra is included across up to four rotating detail panels, with 4.5 seconds per panel and at least five seconds for optional details. The scene order and duration define the soundtrack’s silence and drop. The original 120 BPM electronic soundtrack is synthesised locally as PCM: kick, snare, hats, bass, arpeggio and impact effects. No sampled songs or third-party recordings are used.
+The base film lasts 44 seconds. Perfect scores replace the 7-second score reveal with a 15-second cinematic and add a 7-second ending; optional details can add up to 18 seconds. Every extra is included across up to four rotating detail panels, with 4.5 seconds per panel and at least five seconds for optional details. The scene order and duration define the soundtrack’s silence and drop. The original 120 BPM electronic soundtrack is synthesised locally as PCM: kick, snare, hats, bass, arpeggio and impact effects. No sampled songs or third-party recordings are used.
 
 ## Export
 
@@ -31,19 +31,19 @@ Playback mute/volume do not alter the exported soundtrack. Exports honour low-po
 
 ## Data rules
 
-Pass rate = passed / attempted; no attempts = N/A. Tests not passed = attempted − passed. Scheduled tests remain 20; detention ratio = detentions / 20. Detentions are independent of test outcomes. Counts must be whole nonnegative integers; attempts ≤20; passes ≤attempts. Optional longest streaks are checked for feasibility, including joint passing/failing streaks. Detentions accept 0–99,999 as a software input bound. Custom labels/values are entered by the student, never inferred.
+Pass percentage = passed / TOTAL_TESTS × 100, including partial attempts. No passes = 0%. Tests not passed = attempted − passed. Scheduled tests remain 20; detention ratio = detentions / 20. Detentions are independent of test outcomes. Counts must be whole nonnegative integers; attempts ≤20; passes ≤attempts. Optional longest streaks are checked for feasibility, including joint passing/failing streaks. Detentions accept 0–99,999 as a software input bound. Custom labels/values are entered by the student, never inferred.
 
 Personality rules, in order:
 
 1. No attempts: The Next Chapter.
-2. 20 passes and zero detentions: The Untouchable.
-3. 20 passes: The Final Boss.
-4. 20+ detentions: The Detention DLC Owner.
-5. 90%+ passed: The Academic Weapon.
-6. Reported passing streak ≥10: The Locked-In Legend.
-7. 75%+ passed: The Calculator Overlord.
-8. 50%+ passed and 5+ detentions: The Mathematical Menace.
-9. Otherwise: The Professional Survivor.
+2. All tests passed, zero detentions: The Untouchable.
+3. All tests passed: The Final Boss.
+4. Exactly one test below perfect: The Almost Perfect.
+5. Exactly half the scheduled tests passed and zero detentions: The Anomaly.
+6. At least 90% of scheduled tests passed and zero detentions: The Locked-In Legend.
+7. Other results retain the existing detention and pass-percentage personalities.
+
+The central `wrapped.config.json` defines the edition’s total. The normal interface explains only the earned title’s rule, keeping the full collection hidden. Perfect scores receive a deterministic 15-second reveal and post-credits ending; one-below-perfect scores receive The Missing Mark ending. Seven taps on the film logo during its closing screen unlock The Glitch. No fabricated rarity percentages are shown.
 
 No improvement data is collected, so Comeback Merchant is never assigned. Achievements use reported facts only. Example mode explicitly labels its fictional data.
 
@@ -74,3 +74,7 @@ The former rage sequence, its toggle, character, captions and dedicated sound ef
 ## Music choices
 
 Choose Trailer, Phonk or Chill in the entry form or switch tracks in the player. Each style is a distinct original procedural arrangement at the shared 120 BPM timeline: electronic drums and plucks, cowbell and distorted 808 bass, or softer drums and warm pads. Switching pauses while composing, preserves the playhead and playback state, and invalidates an older export. The chosen style is passed to video rendering. No commercial music files or streaming services are used.
+
+## Social cards
+
+The share studio exports 1080×1080, 1080×1920 and 1200×630 PNGs in two designs, with personality-specific compositions. Detentions are excluded by default. The website has generic Open Graph metadata and a branded PNG cover. Per-result previews require the optional Worker in the setup guide.

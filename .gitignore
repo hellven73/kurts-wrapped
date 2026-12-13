@@ -3,3 +3,9 @@ dist
 test-results
 playwright-report
 *.tsbuildinfo
+
+.env
+.env.local
+.env.*.local
+
+supabase/.temp

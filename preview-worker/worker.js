@@ -1,0 +1,10 @@
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export default {async fetch(req,env){
+ const u=new URL(req.url),id=u.searchParams.get('id');
+ if(!/^[a-f\d-]{36}$/i.test(id??''))return Response.redirect(env.SITE_URL,302);
+ const response=await fetch(`${env.WRAPPED_API_URL}/result?id=${encodeURIComponent(id)}`,{headers:{Accept:'application/json'}});
+ if(!response.ok)return new Response('This Wrapped result is unavailable or has been revoked.',{status:404,headers:{'Cache-Control':'no-store'}});
+ const r=await response.json(),target=`${env.SITE_URL}#id=${id}`,title=r.name?`${r.name} · Kurt’s Wrapped ${r.year}`:`Kurt’s Wrapped ${r.year}`,description=r.passed===undefined?'A year at Kurt’s. Made to be replayed.':`${r.passed}/${r.total} tests passed. ${r.personality??'A year worth replaying.'}`;
+ const image=`${env.WRAPPED_API_URL}/image?id=${id}`;
+ return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website"><meta property="og:url" content="${escape(u.href)}"><meta property="og:image" content="${escape(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="referrer" content="no-referrer"><meta http-equiv="refresh" content="0;url=${escape(target)}"><link rel="canonical" href="${escape(target)}"></head><body style="background:#111112;color:#c6f64c;font:18px system-ui;padding:10vw"><h1>${escape(title)}</h1><p>${escape(description)}</p><a style="color:inherit" href="${escape(target)}">Open this Wrapped →</a></body></html>`,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+}};

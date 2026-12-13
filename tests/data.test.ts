@@ -17,7 +17,7 @@ test("zero, perfect, partial and high detention cases remain independent", () =>
       for (const detentions of [0, 1, 20, 99999]) {
         const s = { ...base, attempted, passed, detentions };
         assert.deepEqual(validate(s), []);
-        assert.equal(rate(s), attempted ? (passed / attempted) * 100 : null);
+        assert.equal(rate(s), (passed / TOTAL_TESTS) * 100);
         assert.equal(s.attempted - s.passed, attempted - passed);
       }
   assert.equal(personality({ ...base, passed: 20 }).title, "The Untouchable");
@@ -108,10 +108,12 @@ test("timeline stays within requested length and skips absent optional informati
   }
 });
 test("achievements and personality use supplied evidence", () => {
-  assert.ok(!achievements(base).includes("Twenty out of twenty"));
+  assert.ok(!achievements(base).includes(`${TOTAL_TESTS}/${TOTAL_TESTS} Club`));
   assert.ok(!personality(base).title.includes("Comeback"));
   assert.ok(
-    achievements({ ...base, passed: 20 }).includes("Twenty out of twenty"),
+    achievements({ ...base, passed: 20 }).includes(
+      `${TOTAL_TESTS}/${TOTAL_TESTS} Club`,
+    ),
   );
 });
 
@@ -130,4 +132,28 @@ test("all scheduled counts and detention ratios use twenty tests", () => {
   assert.equal(detentionsPerScheduledTest({ ...base, detentions: 10 }), 0.5);
   assert.ok(validate({ ...base, attempted: 21 }).length);
   assert.equal(rate({ ...base, attempted: 20, passed: 10 }), 50);
+});
+
+test("rare titles follow the corrected twenty-test priorities", () => {
+  for (const [passed, detentions, title] of [
+    [20, 0, "The Untouchable"],
+    [20, 9, "The Final Boss"],
+    [19, 0, "The Almost Perfect"],
+    [19, 9, "The Almost Perfect"],
+    [10, 0, "The Anomaly"],
+    [18, 0, "The Locked-In Legend"],
+  ] as const)
+    assert.equal(personality({ ...base, passed, detentions }).title, title);
+  assert.notEqual(
+    personality({ ...base, passed: 17, detentions: 0, passStreak: 10 }).title,
+    "The Locked-In Legend",
+  );
+  assert.equal(rate({ ...base, attempted: 5, passed: 5 }), 25);
+  assert.equal(
+    scenesFor({ ...base, passed: 20 }).find((x) => x.id === "perfect")
+      ?.duration,
+    15,
+  );
+  assert.ok(scenesFor({ ...base, passed: 19 }).some((x) => x.id === "ending"));
+  assert.ok(!scenesFor({ ...base, passed: 18 }).some((x) => x.id === "ending"));
 });

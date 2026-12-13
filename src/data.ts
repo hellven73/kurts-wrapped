@@ -1,5 +1,6 @@
 import type { MusicStyle } from "./music";
-export const TOTAL_TESTS = 20;
+import { TOTAL_TESTS, PERFECT } from "./config";
+export { TOTAL_TESTS } from "./config";
 export type CustomStat = { label: string; value: string };
 export type Student = {
   name: string;
@@ -29,8 +30,7 @@ export const emptyStudent: Student = {
   message: "",
   custom: [],
 };
-export const rate = (s: Student) =>
-  s.attempted ? (s.passed / s.attempted) * 100 : null;
+export const rate = (s: Student) => (s.passed / TOTAL_TESTS) * 100;
 export function validate(s: Student) {
   const errors: string[] = [];
   if (!s.name.trim() || s.name.length > 32)
@@ -40,7 +40,9 @@ export function validate(s: Student) {
     s.attempted < 0 ||
     s.attempted > TOTAL_TESTS
   )
-    errors.push("Tests attempted must be a whole number from 0 to 20.");
+    errors.push(
+      `Tests attempted must be a whole number from 0 to ${TOTAL_TESTS}.`,
+    );
   if (!Number.isInteger(s.passed) || s.passed < 0 || s.passed > s.attempted)
     errors.push(
       "Tests passed must be a whole number between 0 and tests attempted.",
@@ -132,10 +134,28 @@ export function personality(s: Student) {
   if (s.passed === TOTAL_TESTS && s.detentions === 0)
     return {
       title: "The Untouchable",
-      rule: "All 20 tests passed and zero detentions.",
+      rule: `All ${TOTAL_TESTS} tests passed and zero detentions.`,
     };
   if (s.passed === TOTAL_TESTS)
-    return { title: "The Final Boss", rule: "All 20 scheduled tests passed." };
+    return {
+      title: "The Final Boss",
+      rule: `All ${TOTAL_TESTS} scheduled tests passed.`,
+    };
+  if (s.passed === TOTAL_TESTS - 1)
+    return {
+      title: "The Almost Perfect",
+      rule: `${TOTAL_TESTS - 1}/${TOTAL_TESTS} tests passed. One mark from a perfect season.`,
+    };
+  if (s.passed === TOTAL_TESTS / 2 && s.detentions === 0)
+    return {
+      title: "The Anomaly",
+      rule: `${TOTAL_TESTS / 2}/${TOTAL_TESTS} tests passed, with zero detentions.`,
+    };
+  if (s.passed >= Math.ceil(TOTAL_TESTS * 0.9) && s.detentions === 0)
+    return {
+      title: "The Locked-In Legend",
+      rule: `At least ${Math.ceil(TOTAL_TESTS * 0.9)}/${TOTAL_TESTS} tests passed and zero detentions.`,
+    };
   if (s.detentions >= 20)
     return {
       title: "The Detention DLC Owner",
@@ -144,17 +164,12 @@ export function personality(s: Student) {
   if (p >= 90)
     return {
       title: "The Academic Weapon",
-      rule: "At least 90% of attempted tests passed.",
-    };
-  if ((s.passStreak ?? 0) >= 10)
-    return {
-      title: "The Locked-In Legend",
-      rule: "A reported passing streak of at least 10 tests.",
+      rule: "At least 90% of scheduled tests passed.",
     };
   if (p >= 75)
     return {
       title: "The Calculator Overlord",
-      rule: "At least 75% of attempted tests passed.",
+      rule: "At least 75% of scheduled tests passed.",
     };
   if (p >= 50 && s.detentions >= 5)
     return {
@@ -169,8 +184,9 @@ export function personality(s: Student) {
 export function achievements(s: Student) {
   return [
     s.achievement || null,
-    s.passed === TOTAL_TESTS ? "Twenty out of twenty" : null,
+    s.passed === TOTAL_TESTS ? `${PERFECT} Club` : null,
     s.detentions === 0 ? "Clean record" : null,
+    rareIdentity(s)?.emblem ?? null,
     (s.passStreak ?? 0) >= 5 ? `${s.passStreak}-test hot streak` : null,
     s.attempted === TOTAL_TESTS ? "Full season completed" : null,
   ].filter(Boolean) as string[];
@@ -208,9 +224,9 @@ export function example(): Student {
     {
       ...emptyStudent,
       name: "Sam",
-      passed: 20,
+      passed: TOTAL_TESTS,
       detentions: 0,
-      passStreak: 20,
+      passStreak: TOTAL_TESTS,
       teacher: "The one who gives hints",
       achievement: "The perfect season",
     },
@@ -256,7 +272,7 @@ export const captions = (s: Student) => {
   return s.attempted === 0
     ? `${name}, your story is still loading.`
     : s.passed === TOTAL_TESTS
-      ? `20/20, ${name}. Okay, you cooked.`
+      ? `${PERFECT}, ${name}. Okay, you cooked.`
       : s.passed === 0
         ? `A training arc, ${name}. We go again.`
         : (rate(s) ?? 0) >= 80
@@ -265,8 +281,57 @@ export const captions = (s: Student) => {
             ? `${name}, the maths was mostly mathing.`
             : `You made it through, ${name}. That counts.`;
 };
-export const formatRate = (s: Student) =>
-  rate(s) === null ? "N/A" : `${Number(rate(s)!.toFixed(1))}%`;
+export const formatRate = (s: Student) => `${Number(rate(s).toFixed(1))}%`;
 
 export const detentionsPerScheduledTest = (s: Student) =>
   s.detentions / TOTAL_TESTS;
+
+export function rareIdentity(s: Student) {
+  const identities: Record<
+    string,
+    {
+      color: string;
+      ink: string;
+      emblem: string;
+      message: string;
+      kind: string;
+    }
+  > = {
+    "The Untouchable": {
+      color: "#d8ffe7",
+      ink: "#082c24",
+      emblem: "CLEAN SWEEP",
+      message: "Every test. Not a single detention.",
+      kind: "orbit",
+    },
+    "The Final Boss": {
+      color: "#e6b96b",
+      ink: "#29170b",
+      emblem: "PERFECT SEASON",
+      message: "Nothing left to prove.",
+      kind: "monolith",
+    },
+    "The Almost Perfect": {
+      color: "#ff775b",
+      ink: "#281019",
+      emblem: "THE MISSING MARK",
+      message: "Somewhere, one test is still celebrating.",
+      kind: "missing",
+    },
+    "The Anomaly": {
+      color: "#87e3ff",
+      ink: "#0c2034",
+      emblem: "EXACTLY BALANCED",
+      message: "Perfectly unpredictable. Somehow completely balanced.",
+      kind: "split",
+    },
+    "The Locked-In Legend": {
+      color: "#cbfa4a",
+      ink: "#18220b",
+      emblem: "LOCKED IN",
+      message: "Focus looks good on you.",
+      kind: "lock",
+    },
+  };
+  return identities[personality(s).title] ?? null;
+}
