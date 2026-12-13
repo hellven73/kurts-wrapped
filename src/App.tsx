@@ -39,6 +39,7 @@ import {
   formatRate,
   personality,
   achievements,
+  shortName,
   type Student,
 } from "./data";
 import { Director, scenesFor } from "./director";
@@ -178,7 +179,7 @@ function Home({
       <header>
         <Brand />
         <div className="nav-right">
-          <span className="edition">THE UNOFFICIAL YEARBOOK</span>
+          <span className="edition">YOUR 2026 TEST RECAP</span>
           <button className="text-button" onClick={onCreate}>
             Make yours <IconArrow />
           </button>
@@ -202,9 +203,9 @@ function Home({
               </span>
               <br />
               <span className="muted-title">
-                WE KEPT
+                YOU MADE
                 <br />
-                THE RECEIPTS.
+                IT THROUGH.
               </span>
             </h1>
             <p className="hero-tag">20 tests. 52 weeks. Questionable sanity.</p>
@@ -212,6 +213,9 @@ function Home({
               The passes. The plot twists. The detentions.
               <br />
               You survived Kurt’s. Now roll the footage.
+            </p>
+            <p className="handwritten hero-handnote">
+              for the bits you’ll still talk about next year ↗
             </p>
             <div className="hero-actions">
               <button className="primary" onClick={onCreate}>
@@ -437,11 +441,16 @@ function Entry({
       <main className="entry-page">
         <aside className="entry-aside">
           <div className="eyebrow">YOUR 2026, IN NUMBERS.</div>
-          <h1>{step ? "ADD THE\nLORE." : "FIRST, THE\nRECEIPTS."}</h1>
+          <h1>{step ? "ADD THE\nLORE." : "YOUR YEAR.\nYOUR WAY."}</h1>
           <p>
             {step
               ? "That one topic. That one test. That one thing nobody’s letting go."
               : "Be real. We can’t fix the mark, but we can make the edit go hard."}
+          </p>
+          <p className="handwritten entry-handnote">
+            {value.name.trim()
+              ? `${shortName(value)}, make yourself at home.`
+              : "Start with what you remember."}
           </p>
           <div className="entry-step">
             <span className={cx("step-circle", step === 0 && "active")}>
@@ -558,7 +567,11 @@ function Entry({
             ) : (
               <>
                 <div className="optional-heading">
-                  <h2>Make it personal.</h2>
+                  <h2>
+                    {value.name.trim()
+                      ? `${shortName(value)}, add the little things.`
+                      : "Add the little things."}
+                  </h2>
                   <p>
                     Every field is optional. Blank answers won’t appear in your
                     film.
@@ -1013,7 +1026,7 @@ function Film({
   const saveCard = async () => {
     try {
       download(await cardBlob(student), "kurts-wrapped-2026-card.png");
-      setToast("Your receipt is ready to save.");
+      setToast("Your test summary is ready to save.");
     } catch (e) {
       setError((e as Error).message);
     }
@@ -1132,6 +1145,10 @@ function Film({
           <PersonalityRules student={student} />
         </div>
         <div className="player-column">
+          <div className="personal-player-note handwritten">
+            <span>{shortName(student)}, this one’s yours.</span>
+            <span>2026 ♡</span>
+          </div>
           <div className="player-stage" ref={stage}>
             <div className="scene-segments" aria-hidden="true">
               {scenes.map((segment) => (
@@ -1306,7 +1323,7 @@ function Film({
           </h2>
           <p>
             Save the edit. <br />
-            Keep the receipts. <br />
+            Keep the memories. <br />
             Let the gc investigate.
           </p>
           <button
@@ -1325,7 +1342,7 @@ function Film({
             disabled={!ready}
             onClick={() => void saveCard()}
           >
-            Save receipt as PNG <ArrowUpRight size={17} />
+            Save test summary as PNG <ArrowUpRight size={17} />
           </button>
           <button
             className="text-button share-button"

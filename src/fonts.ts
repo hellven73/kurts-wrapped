@@ -8,6 +8,7 @@ export function prepareFonts() {
       ),
       document.fonts.load('600 32px "Space Grotesk Variable"'),
       document.fonts.load('400 16px "Inter Variable"'),
+      document.fonts.load('400 30px "Caveat"'),
     ]);
     await document.fonts.ready;
   })());

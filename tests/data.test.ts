@@ -1,3 +1,4 @@
+import { BOSS_DURATION } from "../src/boss";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -125,7 +126,10 @@ test("parody mode is explicit and does not alter academic statistics", () => {
     scenesFor(plain).some((x) => x.id === "rage"),
     false,
   );
-  assert.equal(scenesFor(parody).find((x) => x.id === "rage")?.duration, 4);
+  assert.equal(
+    scenesFor(parody).find((x) => x.id === "rage")?.duration,
+    BOSS_DURATION,
+  );
 });
 
 test("all scheduled counts and detention ratios use twenty tests", () => {

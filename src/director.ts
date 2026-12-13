@@ -1,3 +1,4 @@
+import { BOSS_DURATION, bossCue, bossEnergy } from "./boss";
 import gsap from "gsap";
 import * as THREE from "three";
 import {
@@ -5,6 +6,8 @@ import {
   TOTAL_TESTS,
   detentionsPerScheduledTest,
   captions,
+  shortName,
+  personalNotes,
   details,
   formatRate,
   personality,
@@ -22,21 +25,21 @@ export function scenesFor(s: Student): Scene[] {
   return [
     ["intro", "Cold open", 6],
     ["name", "You’re up", 4],
-    ["passes", "The receipts", 7],
+    ["passes", "Your test run", 7],
     ["rate", "Did it math?", 6],
-    ...(s.rageMode ? [["rage", "Kurt rage mode", 4]] : []),
+    ...(s.rageMode ? [["rage", "Kurt rage mode", BOSS_DURATION]] : []),
     ["detention", "The plot twist", 7],
     ...(details(s).length
       ? [
           [
             "details",
-            "The side quests",
+            "The memories",
             Math.max(5, Math.ceil(details(s).length / 3) * 4.5),
           ],
         ]
       : []),
     ["personality", "Your build", 7],
-    ["recap", "The final receipt", 7],
+    ["recap", "Your tests", 7],
   ].map(([id, label, duration]) => {
     const r = {
       id: id as string,
@@ -195,10 +198,10 @@ export class Director {
     c.textAlign = align;
     c.textBaseline = "middle";
     c.fillStyle = color;
-    c.font = `${family === "Bebas Neue" ? 400 : 600} ${size}px "${family}"`;
+    c.font = `${family === "Bebas Neue" || family === "Caveat" ? 400 : 600} ${size}px "${family}"`;
     const m = c.measureText(str).width;
     if (m > max)
-      c.font = `${family === "Bebas Neue" ? 400 : 600} ${(size * max) / m}px "${family}"`;
+      c.font = `${family === "Bebas Neue" || family === "Caveat" ? 400 : 600} ${(size * max) / m}px "${family}"`;
     c.fillText(str, x, y);
   }
   paragraph(
@@ -234,6 +237,49 @@ export class Director {
       ),
     );
     return lines.length * size * 1.35;
+  }
+  handNote(
+    str: string,
+    x: number,
+    y: number,
+    max = 430,
+    size = 28,
+    color = "#f7dfab",
+    angle = -0.045,
+    maxLines = 2,
+  ) {
+    const c = this.ctx;
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.font = `400 ${size}px "Caveat"`;
+    const words = str.split(/\s+/),
+      lines: string[] = [];
+    let line = "";
+    for (const word of words) {
+      if (c.measureText((line ? line + " " : "") + word).width > max && line) {
+        lines.push(line);
+        line = word;
+      } else line += (line ? " " : "") + word;
+    }
+    if (line) lines.push(line);
+    const shown =
+      lines.length > maxLines
+        ? [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(" ")]
+        : lines;
+    shown.forEach((text, i) =>
+      this.text(text, 0, i * size * 1.15, size, color, "center", "Caveat", max),
+    );
+    if (shown.length === 1) {
+      const width = Math.min(max, c.measureText(shown[0]).width);
+      c.strokeStyle = color + "55";
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(-width * 0.43, size * 0.55);
+      c.quadraticCurveTo(0, size * 0.43, width * 0.45, size * 0.58);
+      c.stroke();
+    }
+    c.restore();
   }
   label(str: string, y: number, color = "#f8f6ef") {
     this.text(
@@ -569,7 +615,7 @@ export class Director {
       c.fillStyle = "#c6fa4a";
       c.fillRect(-320, -55, 640, 110);
       this.text(
-        "CHAT, WE HAVE THE RECEIPTS.",
+        "HEY, YOU. YOU MADE IT.",
         0,
         0,
         63,
@@ -585,7 +631,8 @@ export class Director {
       c.clip();
       this.text(s.name.toUpperCase(), 270, 520 + (1 - en) * 140, 120, ink);
       c.restore();
-      this.paragraph("this was your 2026.", 270, 640, 30);
+      this.paragraph("this was your 2026.", 270, 625, 30);
+      this.handNote(personalNotes(s).greeting, 270, 682, 435, 30);
       this.mesh(mt, 870, 0.55);
       this.label("2026 WAS A WHOLE SIDE QUEST.", 180, accent);
       if (!this.reduced)
@@ -637,7 +684,8 @@ export class Director {
         670,
         ink,
       );
-      this.paragraph(captions(s), 270, 745, 23, ink);
+      this.handNote(personalNotes(s).passing, 270, 708, 435, 26, ink, -0.03, 1);
+      this.paragraph(captions(s), 270, 752, 22, ink);
       this.particles(mt, "#5930c9", true);
       if (u > 1.5) {
         for (let i = 0; i < TOTAL_TESTS; i++) {
@@ -656,7 +704,7 @@ export class Director {
         c.save();
         c.translate(540 * (1 - x), 0);
         this.tape(
-          "PASSED / " + s.passed + " / RECEIPTS CHECKED",
+          "PASSED / " + s.passed + " / YOUR YEAR",
           mt,
           845,
           "#c7fa4c",
@@ -706,6 +754,7 @@ export class Director {
         `${s.attempted - s.passed} NOT PASSED  /  ${s.attempted} ATTEMPTED`,
         800,
       );
+      this.handNote(personalNotes(s).margin, 270, 850, 420, 27);
       this.particles(mt, "#fff");
       if (!this.reduced) {
         const phase = (u % 2) / 2;
@@ -721,13 +770,10 @@ export class Director {
         );
       }
     } else if (scene.id === "rage") {
-      const phase = Math.min(2, Math.floor(u / 1.25)),
-        local = u - phase * 1.25;
-      const shouts = [
-        ["SHOW YOUR", "WORKING!"],
-        ["STUPID", "MISTAKE!"],
-        ["CHECK IT.", "AGAIN."],
-      ][phase];
+      const cue = bossCue(u),
+        phase = Math.max(0, Math.floor(cue.offset)),
+        local = Math.max(0, u - cue.offset);
+      const shouts = cue.caption;
       c.fillStyle = "#ff653b";
       c.fillRect(0, 95, 540, 42);
       this.text(
@@ -780,7 +826,7 @@ export class Director {
         0,
         60,
         43,
-        this.reduced ? 26 : 20 + Math.abs(Math.sin(u * 19)) * 18,
+        this.reduced ? 26 : 12 + bossEnergy(u) * 30,
         0,
         0,
         Math.PI * 2,
@@ -895,8 +941,8 @@ export class Director {
         idx = Math.min(groups - 1, Math.floor(u / (scene.duration / groups))),
         slice = items.slice(idx * 3, idx * 3 + 3),
         loc = u % (scene.duration / groups);
-      this.text("THE SIDE", 270, 180, 100, accent);
-      this.text("QUESTS.", 270, 270, 100);
+      this.text("THE LITTLE", 270, 180, 100, accent);
+      this.text("THINGS.", 270, 270, 100);
       slice.forEach((item, i) => {
         const y = 420 + i * 155;
         const a = this.reduced ? 1 : ease((loc - i * 0.16) * 2);
@@ -905,7 +951,24 @@ export class Director {
         c.fillStyle = "#ffffff28";
         c.fillRect(45, y - 46, 450, 1);
         this.label(item.label, y - 15, "#b4a8c5");
-        this.paragraph(item.value, 270, y + 25, 26, "#f7f5ed", 435);
+        if (
+          [
+            "Core memory",
+            "A note to future you",
+            "Biggest achievement",
+          ].includes(item.label)
+        )
+          this.handNote(
+            item.value,
+            270,
+            y + 25,
+            425,
+            29,
+            "#f8e6c5",
+            i % 2 ? 0.025 : -0.025,
+            3,
+          );
+        else this.paragraph(item.value, 270, y + 25, 26, "#f7f5ed", 435);
         c.restore();
       });
       this.label(`${idx + 1} / ${groups}  ·  THE LORE IS CANON`, 900, accent);
@@ -1024,8 +1087,18 @@ export class Director {
   card(t = 0) {
     const c = this.ctx,
       s = this.student;
-    this.text("THE FINAL", 270, 145, 92, "#171713");
-    this.text("RECEIPT.", 270, 230, 110, "#171713");
+    this.text("YOUR", 270, 145, 92, "#171713");
+    this.text("TESTS.", 270, 230, 110, "#171713");
+    this.handNote(
+      "a little piece of your 2026",
+      270,
+      278,
+      400,
+      27,
+      "#3c3330",
+      -0.025,
+      1,
+    );
     c.save();
     c.translate(270, 540);
     c.rotate(this.reduced ? -0.025 : -0.025 + Math.sin(t * 0.5) * 0.008);
@@ -1070,7 +1143,7 @@ export class Director {
     });
     this.paragraph(personality(s).title, 0, 62, 25, "#c7fa4c", 390);
     achievements(s)
-      .slice(0, 3)
+      .slice(0, s.message ? 2 : 3)
       .forEach((a, i) =>
         this.text(
           "✦ " + a,
@@ -1083,6 +1156,16 @@ export class Director {
           390,
         ),
       );
+    this.handNote(
+      personalNotes(s).closing,
+      0,
+      s.message ? 208 : 242,
+      380,
+      s.message ? 23 : 25,
+      "#f8dfb2",
+      -0.025,
+      s.message ? 3 : 1,
+    );
     c.restore();
     this.text(
       "You came. You calculated. You survived.",

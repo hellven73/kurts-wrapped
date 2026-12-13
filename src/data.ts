@@ -224,18 +224,46 @@ export function example(): Student {
   ];
   return structuredClone(samples[Math.floor(Math.random() * samples.length)]);
 }
-export const captions = (s: Student) =>
-  s.attempted === 0
-    ? "Still in the lobby. Next year we queue."
+export function shortName(s: Student) {
+  const name = s.name.trim().split(/\s+/)[0] || "you";
+  return name.length > 18 ? name.slice(0, 17) + "…" : name;
+}
+export function personalNotes(s: Student) {
+  const name = shortName(s);
+  const brief = (text: string) =>
+    text.length > 30 ? text.slice(0, 29) + "…" : text;
+  return {
+    greeting: `${name}, this one's just for you.`,
+    passing:
+      (s.passStreak ?? 0) >= 5
+        ? `${s.passStreak} in a row. That felt good.`
+        : s.passed === TOTAL_TESTS
+          ? "You can be proud of this one."
+          : s.passed > 0
+            ? "Every one of those counts."
+            : "One year doesn’t define you.",
+    margin: s.topic
+      ? `${brief(s.topic)}. Yeah… that one.`
+      : s.teacher
+        ? `A little thank-you to ${brief(s.teacher)}.`
+        : "Just one part of your story.",
+    closing: s.message.trim() || `Keep this one, ${name}.`,
+  };
+}
+export const captions = (s: Student) => {
+  const name = shortName(s);
+  return s.attempted === 0
+    ? `${name}, your story is still loading.`
     : s.passed === TOTAL_TESTS
-      ? "20/20. Bro left absolutely no crumbs."
+      ? `20/20, ${name}. Okay, you cooked.`
       : s.passed === 0
-        ? "This was the training arc. We go again."
+        ? `A training arc, ${name}. We go again.`
         : (rate(s) ?? 0) >= 80
-          ? "Calculator? Just there for emotional support."
+          ? `${name}, you were pretty locked in.`
           : (rate(s) ?? 0) >= 50
-            ? "The maths was mathing. Most of the time."
-            : "The plot armour was doing overtime.";
+            ? `${name}, the maths was mostly mathing.`
+            : `You made it through, ${name}. That counts.`;
+};
 export const formatRate = (s: Student) =>
   rate(s) === null ? "N/A" : `${Number(rate(s)!.toFixed(1))}%`;
 

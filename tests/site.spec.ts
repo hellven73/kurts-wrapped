@@ -70,7 +70,7 @@ test("form validation, deterministic seek, settings, PNG and real video export",
     ),
   ).toBeGreaterThan(30);
   const png = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save receipt as PNG" }).click();
+  await page.getByRole("button", { name: "Save test summary as PNG" }).click();
   await (await png).saveAs(`test-results/card-${info.project.name}.png`);
   await page.getByRole("button", { name: "Export film" }).click();
   await page.getByLabel("Resolution").selectOption("720");

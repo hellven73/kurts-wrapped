@@ -1,3 +1,4 @@
+import { BOSS_CUES } from "./boss";
 import type { Scene } from "./director";
 const SR = 44100;
 export function beatEnergy(t: number) {
@@ -12,113 +13,189 @@ export async function soundtrack(
   const detention = scenes.find((x) => x.id === "detention")!.start;
   const results = scenes.find((x) => x.id === "passes")!.start;
   const title = scenes.find((x) => x.id === "personality")!.start;
+  const recap = scenes.find((x) => x.id === "recap")?.start ?? duration;
   const rage = scenes.find((x) => x.id === "rage");
-  const notes = [55, 55, 65.406, 73.416, 55, 82.407, 73.416, 65.406];
+  const roots = [41.2034, 32.7032, 49, 36.7081];
+  const intervals = [
+    [0, 3, 7],
+    [0, 4, 7],
+    [0, 4, 7],
+    [0, 4, 7],
+  ];
+  const melody = [0, 7, 12, 10, 7, 3, 5, 7, 0, 7, 15, 12, 10, 7, 5, 3];
+  const bassPattern = [1, 0.25, 0.7, 0, 1, 0.4, 0.8, 0.25];
+  const delay = new Float32Array(Math.round(SR * 0.375));
+  let delayIndex = 0,
+    seed = 7331,
+    lowNoise = 0;
+  const tau = Math.PI * 2;
   for (let base = 0; base < samples.length; base += SR) {
+    const second = base / SR;
+    const transitions = scenes.filter(
+      (x) => x.start >= second - 0.5 && x.start < second + 1,
+    );
+    const exits = scenes.filter(
+      (x) =>
+        x.start + x.duration - 0.4 >= second - 0.4 &&
+        x.start + x.duration - 0.4 < second + 1,
+    );
     for (let i = base; i < Math.min(samples.length, base + SR); i++) {
       const t = i / SR;
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      const noise = (seed >>> 0) / 2147483648 - 1;
+      lowNoise += 0.16 * (noise - lowNoise);
+      const fizz = noise - lowNoise;
       const suspense = t >= detention && t < detention + 2;
       if (suspense) {
         const u = t - detention;
         samples[i] =
           u > 1.25
-            ? Math.sin(t * 2 * Math.PI * (90 + u * 80)) *
-              0.035 *
-              ((u - 1.25) / 0.75)
+            ? fizz * 0.045 * ((u - 1.25) / 0.75) +
+              Math.sin(t * tau * (90 + u * 70)) * 0.02
             : 0;
         continue;
       }
       const beat = Math.floor(t * 2),
-        phase = t % 0.5,
-        sub = t % 0.25;
-      const freq = notes[Math.floor(beat / 4) % notes.length];
+        p = t % 0.5,
+        eighth = t % 0.25,
+        sixteenth = t % 0.125;
+      const chord = Math.floor(t / 8) % 4,
+        root = roots[chord];
+      const sidechain = 0.28 + 0.72 * (1 - Math.exp(-p * 16));
+      const drive = t < 2 ? 0.25 : t < results ? 0.62 : t >= recap ? 0.65 : 1;
       const kick =
-        Math.sin(2 * Math.PI * (46 * phase + 8 * (1 - Math.exp(-phase * 30)))) *
-        Math.exp(-phase * 15) *
-        0.5;
-      const noise = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-      const snare = beat % 2 ? noise * Math.exp(-phase * 26) * 0.18 : 0;
-      const hat = noise * Math.exp(-sub * 80) * 0.055;
-      const bass =
-        Math.sin(t * 2 * Math.PI * freq) * Math.exp(-phase * 7) * 0.15;
-      const arpFreq = freq * [4, 6, 8, 12][Math.floor(t * 4) % 4];
-      const arp =
-        (Math.sin(t * 2 * Math.PI * arpFreq) +
-          Math.sin(t * 4 * Math.PI * arpFreq) * 0.25) *
-        Math.exp(-(t % 0.25) * 11) *
-        0.07;
-      const pad =
-        Math.sin(t * 2 * Math.PI * freq * 2) * 0.035 +
-        Math.sin(t * 2 * Math.PI * freq * 3) * 0.025;
-      const fade = Math.min(1, t / 2, (duration - t) / 2);
-      let impact = 0;
-      for (const sc of scenes) {
-        const u = t - sc.start;
-        if (u >= 0 && u < 0.5)
-          impact +=
-            Math.sin(2 * Math.PI * (75 * u + 14 * (1 - Math.exp(-u * 15)))) *
-            Math.exp(-u * 12) *
-            0.15;
-      }
-      const drop = t - detention - 2;
-      if (drop >= 0 && drop < 2)
-        impact +=
-          Math.sin(t * 2 * Math.PI * (zero ? 440 : 38)) *
-          Math.exp(-drop * 3) *
-          0.32;
-      const ct = t - results;
-      const counter =
-        ct >= 0 && ct < 1.2 ? noise * Math.exp(-(ct % 0.08) * 110) * 0.055 : 0;
-      const at = t - title;
-      const achievement =
-        at >= 0 && at < 1.5
-          ? Math.sin(
-              t *
-                2 *
-                Math.PI *
-                [523.25, 659.25, 783.99, 1046.5][
-                  Math.min(3, Math.floor(at / 0.25))
-                ],
-            ) *
-            Math.exp(-(at % 0.25) * 13) *
-            0.12
+        (Math.sin(tau * (45 * p + 10 * (1 - Math.exp(-p * 34)))) *
+          Math.exp(-p * 17) *
+          0.48 +
+          fizz * Math.exp(-p * 240) * 0.065) *
+        drive;
+      const clap =
+        beat % 2
+          ? fizz *
+              (Math.exp(-p * 40) +
+                (p > 0.012 ? Math.exp(-(p - 0.012) * 48) * 0.4 : 0) +
+                (p > 0.026 ? Math.exp(-(p - 0.026) * 54) * 0.25 : 0)) *
+              0.115 +
+            Math.sin(p * tau * 184) * Math.exp(-p * 29) * 0.045
           : 0;
-      let whoosh = 0;
-      for (const scene of scenes) {
+      const hat =
+        fizz *
+        Math.exp(-sixteenth * 95) *
+        (Math.floor(t * 8) % 2 ? 0.019 : 0.032) *
+        (t > 2 ? 1 : 0.3);
+      const openHat = p > 0.25 ? fizz * Math.exp(-(p - 0.25) * 22) * 0.018 : 0;
+      const bassHz = root * [1, 1, 2, 1, 1, 1.5, 2, 1][Math.floor(t * 4) % 8];
+      const bass =
+        (Math.sin(t * tau * bassHz) +
+          Math.sin(t * tau * bassHz * 2) * 0.3 +
+          Math.sin(t * tau * bassHz * 3) * 0.12) *
+        Math.exp(-eighth * 7) *
+        bassPattern[Math.floor(t * 4) % 8] *
+        0.19 *
+        sidechain;
+      let pad = 0;
+      for (const interval of intervals[chord]) {
+        const hz = root * 4 * Math.pow(2, interval / 12);
+        pad +=
+          (Math.sin(t * tau * hz * 0.998) +
+            Math.sin(t * tau * hz * 1.002) +
+            Math.sin(t * tau * hz * 2) * 0.18) *
+          0.012;
+      }
+      pad *= sidechain * Math.min(1, t / 3);
+      const leadHz =
+        root * 8 * Math.pow(2, melody[Math.floor(t * 4) % 16] / 12);
+      const lead =
+        Math.sin(
+          t * tau * leadHz +
+            Math.sin(t * tau * leadHz * 2) * Math.exp(-eighth * 12) * 1.3,
+        ) *
+        Math.exp(-eighth * 12) *
+        0.072 *
+        (t >= results ? 1 : 0.42);
+      const echo = delay[delayIndex];
+      delay[delayIndex] = lead + echo * 0.28;
+      delayIndex = (delayIndex + 1) % delay.length;
+      let effects = 0;
+      for (const scene of transitions) {
+        const u = t - scene.start;
+        if (u >= 0 && u < 0.5)
+          effects +=
+            (Math.sin(tau * (54 * u + 8 * (1 - Math.exp(-u * 30)))) * 0.2 +
+              fizz * 0.05) *
+            Math.exp(-u * 12);
+      }
+      for (const scene of exits) {
         const w = t - (scene.start + scene.duration - 0.4);
         if (w >= 0 && w < 0.4)
-          whoosh += noise * 0.12 * Math.sin((w / 0.4) * Math.PI);
+          effects += fizz * 0.11 * Math.sin((w / 0.4) * Math.PI);
       }
-      const riser = t % 4 > 3.5 ? noise * 0.018 * ((t % 4) - 3.5) * 2 : 0;
-      const braam =
-        at >= 0 && at < 1
-          ? Math.sin(t * Math.PI * 2 * 41.2) * Math.exp(-at * 4) * 0.22
-          : 0;
+      const drop = t - detention - 2;
+      if (drop >= 0 && drop < 1.5)
+        effects +=
+          (Math.sin(t * tau * (zero ? 329.63 : 41.2034)) * 0.23 +
+            Math.sin(t * tau * (zero ? 493.88 : 82.4068)) * 0.1) *
+          Math.exp(-drop * 3);
+      const at = t - title;
+      if (at >= 0 && at < 1)
+        effects += Math.sin(t * tau * 41.2034) * Math.exp(-at * 4) * 0.2;
+      const ct = t - results;
+      if (ct >= 0 && ct < 1.2)
+        effects += fizz * Math.exp(-(ct % 0.08) * 100) * 0.05;
       const rt = rage ? t - rage.start : -1;
-      const rageHit =
-        rt >= 0 && rt < rage!.duration
-          ? (Math.sin(t * 2 * Math.PI * 62) +
-              Math.sin(t * 2 * Math.PI * 91) * 0.35) *
-            Math.exp(-(rt % 1.25) * 13) *
-            0.16
-          : 0;
-      const build = Math.min(1, 0.55 + t / 9);
+      if (rt >= 0 && rt < rage!.duration)
+        effects += Math.sin(t * tau * 62) * Math.exp(-(rt % 1.25) * 13) * 0.1;
+      const build = t % 8 > 7 ? fizz * 0.025 * ((t % 8) - 7) : 0;
+      const fade = Math.max(0, Math.min(1, t / 0.25, (duration - t) / 1.2));
       samples[i] =
         Math.tanh(
-          ((kick + snare + hat + bass + arp + pad) * build +
-            impact +
-            counter +
-            achievement +
-            whoosh +
-            riser +
-            braam +
-            rageHit) *
-            1.2,
+          (kick +
+            clap * drive +
+            hat +
+            openHat +
+            bass +
+            pad +
+            lead +
+            echo * 0.32 +
+            effects +
+            build) *
+            1.12,
         ) *
         fade *
-        0.8;
+        0.82;
     }
     await new Promise<void>((r) => setTimeout(r, 0));
+  }
+  if (rage && rage.start < duration) {
+    const clips = await Promise.all(
+      BOSS_CUES.map(async (cue) => {
+        const response = await fetch(`${import.meta.env.BASE_URL}${cue.file}`);
+        if (!response.ok)
+          throw new Error(
+            "The voice audio could not load. Please reload and try again.",
+          );
+        const context = new OfflineAudioContext(1, 1, SR);
+        return context.decodeAudioData(await response.arrayBuffer());
+      }),
+    );
+    for (let k = 0; k < clips.length; k++) {
+      const cue = BOSS_CUES[k],
+        clip = clips[k],
+        speech = clip.getChannelData(0),
+        start = Math.round((rage.start + cue.offset) * SR);
+      for (let j = 0; j < speech.length && start + j < samples.length; j++) {
+        const edge = Math.min(
+          1,
+          j / (SR * 0.025),
+          (speech.length - j) / (SR * 0.06),
+        );
+        samples[start + j] = Math.tanh(
+          samples[start + j] * (1 - 0.76 * edge) + speech[j] * 0.9,
+        );
+      }
+    }
   }
   return samples;
 }

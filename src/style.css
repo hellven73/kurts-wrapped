@@ -2296,3 +2296,110 @@ html[data-motion="reduced"] .hero-art {
     width: 130px;
   }
 }
+.handwritten {
+  font-family: "Caveat", cursive;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+.hero-handnote {
+  font-size: 27px;
+  color: #dac8a9;
+  transform: rotate(-3deg);
+  margin: 21px 0 9px;
+  max-width: 400px;
+}
+.hero-actions {
+  margin-top: 21px;
+}
+.entry-handnote {
+  font-size: 29px;
+  color: #d9c0ed;
+  transform: rotate(-3deg);
+  margin: 24px 0 12px;
+  max-width: 340px;
+}
+.personal-player-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 24px;
+  color: #dbc8ac;
+  min-height: 38px;
+  padding: 0 3px 12px;
+  transform: rotate(-1deg);
+}
+.personal-player-note > span:last-child {
+  font-size: 19px;
+  white-space: nowrap;
+  color: #b69dcc;
+}
+.optional-heading h2 {
+  line-height: 1.2;
+}
+.optional-heading p {
+  color: #b1a5bb;
+}
+.entry-aside > p {
+  color: #b5aabc;
+}
+.hero-art .art-stamp {
+  box-shadow: 5px 6px 0 #121511;
+}
+.hero-art .art-stamp:before {
+  content: "";
+  position: absolute;
+  width: 54px;
+  height: 17px;
+  background: #f3e5caa8;
+  top: -10px;
+  left: calc(50% - 27px);
+  transform: rotate(3deg);
+  border-inline: 1px solid #fff3;
+}
+.hero-art .label-a {
+  font-family: "Caveat", cursive;
+  font-size: 19px;
+  letter-spacing: 0;
+  padding: 6px 16px;
+  background: #241532a0;
+}
+.text-field > small {
+  color: #a397ae;
+}
+@media (max-width: 600px) {
+  .hero-handnote {
+    font-size: 26px;
+    max-width: 320px;
+    margin-top: 19px;
+  }
+  .entry-handnote {
+    font-size: 27px;
+    max-width: 100%;
+    margin-top: 21px;
+  }
+  .personal-player-note {
+    font-size: 23px;
+    min-height: 34px;
+    padding-bottom: 8px;
+  }
+  .personal-player-note > span:last-child {
+    font-size: 18px;
+  }
+  .hero-art .label-a {
+    font-size: 17px;
+  }
+  .optional-heading h2 {
+    font-size: 27px;
+  }
+}
+@media (max-width: 370px) {
+  .personal-player-note {
+    font-size: 21px;
+    gap: 8px;
+  }
+  .personal-player-note > span:last-child {
+    font-size: 16px;
+  }
+}
