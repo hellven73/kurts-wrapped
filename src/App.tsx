@@ -1544,7 +1544,7 @@ function Film({
                       : "Saving your record…"
                     : recordExists
                       ? "Previously saved record"
-                      : "Private preview · not saved"}
+                      : "Privacy & saved results"}
               </summary>
               <p>
                 Your name, results, answers and selected options are saved

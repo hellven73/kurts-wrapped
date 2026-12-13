@@ -67,7 +67,29 @@ function choiceInput(input: Record<string, unknown>) {
   const enums: Record<string, string[]> = {
     music: ["trailer", "phonk", "chill"],
     shareFormat: ["square", "portrait", "landscape"],
-    shareDesign: ["poster", "type"],
+    shareDesign: [
+      "poster",
+      "type",
+      "orbit",
+      "split",
+      "ticket",
+      "notebook",
+      "wave",
+      "grid",
+    ],
+    sharePalette: [
+      "auto",
+      "lime",
+      "violet",
+      "cobalt",
+      "cherry",
+      "tangerine",
+      "pink",
+      "mint",
+      "sun",
+      "ice",
+      "mono",
+    ],
     exportFormat: ["", "mp4", "webm", "record"],
   };
   for (const [key, values] of Object.entries(enums))

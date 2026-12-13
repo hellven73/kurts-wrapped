@@ -122,3 +122,59 @@ test("branded social cover has no invented result", async ({ page }) => {
   });
   await writeFile("../verification/og-cover.png", Buffer.from(bytes));
 });
+test("all card styles and palettes export with private fields excluded", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const result = await page.evaluate(async () => {
+    const { shareCard } = await import("/kurts-wrapped/src/shareCard.ts");
+    const { CARD_DESIGNS, CARD_PALETTES } =
+      await import("/kurts-wrapped/src/cardStyles.ts");
+    const { publicResult, defaultVisibility } =
+      await import("/kurts-wrapped/src/social.ts");
+    const { emptyStudent } = await import("/kurts-wrapped/src/data.ts");
+    const data = publicResult(
+      { ...emptyStudent, name: "William", passed: 19, detentions: 7 },
+      defaultVisibility,
+    );
+    const hashes = new Set<string>();
+    const gallery = document.createElement("div");
+    gallery.style.cssText =
+      "display:grid;grid-template-columns:repeat(4,1fr);gap:16px;background:#181818;padding:20px";
+    for (const [i, d] of CARD_DESIGNS.entries()) {
+      for (const format of ["square", "portrait", "landscape"] as const) {
+        const b = await shareCard(data, format, d.id, CARD_PALETTES[i + 1].id);
+        const image = await createImageBitmap(b);
+        if (image.width < 1080) throw new Error("Invalid image size");
+        image.close();
+        hashes.add(
+          Array.from(
+            new Uint8Array(
+              await crypto.subtle.digest("SHA-256", await b.arrayBuffer()),
+            ),
+          ).join(""),
+        );
+        if (format === "square") {
+          const img = document.createElement("img");
+          img.src = URL.createObjectURL(b);
+          img.style.width = "100%";
+          gallery.append(img);
+        }
+      }
+    }
+    for (const p of CARD_PALETTES) {
+      const b = await shareCard(data, "square", "poster", p.id);
+      if (!b.size) throw new Error("Empty palette image");
+    }
+    document.body.replaceChildren(gallery);
+    await Promise.all(
+      Array.from(gallery.querySelectorAll("img")).map((i) => i.decode()),
+    );
+    return hashes.size;
+  });
+  expect(result).toBe(24);
+  await page.screenshot({
+    path: "../verification/card-gallery.png",
+    fullPage: true,
+  });
+});

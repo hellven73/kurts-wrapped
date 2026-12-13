@@ -11,6 +11,7 @@ export type RecordChoices = {
   exportFormat?: string;
   shareFormat?: string;
   shareDesign?: string;
+  sharePalette?: string;
   shareVisibility?: Record<string, boolean>;
 };
 export function hasPrivateRecord() {

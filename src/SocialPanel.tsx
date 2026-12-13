@@ -18,6 +18,7 @@ import {
   type CardFormat,
   type CardDesign,
 } from "./shareCard";
+import { CARD_DESIGNS, CARD_PALETTES, type CardPalette } from "./cardStyles";
 import { download } from "./export";
 export function SocialPanel({
   student,
@@ -31,6 +32,7 @@ export function SocialPanel({
   const [visibility, setVisibility] = useState(defaultVisibility),
     [format, setFormat] = useState<CardFormat>("square"),
     [design, setDesign] = useState<CardDesign>("poster"),
+    [palette, setPalette] = useState<CardPalette>("auto"),
     [preview, setPreview] = useState(""),
     [blob, setBlob] = useState<Blob | null>(null),
     [saved, setSaved] = useState(storedPublication),
@@ -40,7 +42,7 @@ export function SocialPanel({
     setBlob(null);
     let live = true,
       url = "";
-    void shareCard(publicResult(student, visibility), format, design)
+    void shareCard(publicResult(student, visibility), format, design, palette)
       .then((b) => {
         if (live) {
           url = URL.createObjectURL(b);
@@ -53,14 +55,15 @@ export function SocialPanel({
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [student, visibility, format, design]);
+  }, [student, visibility, format, design, palette]);
   useEffect(() => {
     onChoices?.({
       shareFormat: format,
       shareDesign: design,
+      sharePalette: palette,
       shareVisibility: visibility,
     });
-  }, [format, design, visibility, onChoices]);
+  }, [format, design, palette, visibility, onChoices]);
   const task = async (fn: () => Promise<void>) => {
     setBusy(true);
     setMessage("");
@@ -132,10 +135,55 @@ export function SocialPanel({
             value={design}
             onChange={(e) => setDesign(e.target.value as CardDesign)}
           >
-            <option value="poster">Night poster</option>
-            <option value="type">Colour edition</option>
+            {CARD_DESIGNS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
           </select>
         </label>
+      </div>
+      <fieldset className="palette-picker">
+        <legend>
+          Colour{" "}
+          <span>{CARD_PALETTES.find((p) => p.id === palette)?.name}</span>
+        </legend>
+        <div>
+          {CARD_PALETTES.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-label={p.name + " palette"}
+              aria-pressed={palette === p.id}
+              title={p.name}
+              style={{
+                background:
+                  "linear-gradient(135deg, " +
+                  p.ink +
+                  " 0% 50%, " +
+                  p.bg +
+                  " 50%)",
+              }}
+              onClick={() => setPalette(p.id)}
+            />
+          ))}
+        </div>
+      </fieldset>
+      <div className="design-strip" role="group" aria-label="Card layouts">
+        {CARD_DESIGNS.map((d, i) => (
+          <button
+            type="button"
+            key={d.id}
+            className={"layout-tile layout-" + d.id}
+            aria-pressed={design === d.id}
+            onClick={() => setDesign(d.id)}
+          >
+            <span aria-hidden="true">
+              {["Aa", "20", "◎", "◒", "▥", "Aa", "≈", "+"][i]}
+            </span>
+            {d.name}
+          </button>
+        ))}
       </div>
       {preview && (
         <img

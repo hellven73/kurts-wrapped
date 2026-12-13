@@ -1,0 +1,85 @@
+export const CARD_DESIGNS = [
+  { id: "poster", name: "After hours" },
+  { id: "type", name: "Big energy" },
+  { id: "orbit", name: "In your orbit" },
+  { id: "split", name: "Two sides" },
+  { id: "ticket", name: "Admit one" },
+  { id: "notebook", name: "Margin notes" },
+  { id: "wave", name: "Heatwave" },
+  { id: "grid", name: "System online" },
+] as const;
+export type CardDesign = (typeof CARD_DESIGNS)[number]["id"];
+export const CARD_PALETTES = [
+  {
+    id: "auto",
+    name: "Your result",
+    bg: "#18121f",
+    ink: "#ccf64c",
+    accent: "#9668ff",
+  },
+  {
+    id: "lime",
+    name: "Lime",
+    bg: "#14251e",
+    ink: "#d3fc65",
+    accent: "#56dba0",
+  },
+  {
+    id: "violet",
+    name: "Violet",
+    bg: "#241442",
+    ink: "#e6d8ff",
+    accent: "#ab7aff",
+  },
+  {
+    id: "cobalt",
+    name: "Cobalt",
+    bg: "#092a91",
+    ink: "#e5f3ff",
+    accent: "#65cfff",
+  },
+  {
+    id: "cherry",
+    name: "Cherry",
+    bg: "#7b142a",
+    ink: "#ffdfd6",
+    accent: "#ff6c89",
+  },
+  {
+    id: "tangerine",
+    name: "Tangerine",
+    bg: "#3d170a",
+    ink: "#ffd2a0",
+    accent: "#ff7634",
+  },
+  {
+    id: "pink",
+    name: "Bubblegum",
+    bg: "#562047",
+    ink: "#ffe4f5",
+    accent: "#ff8bd0",
+  },
+  {
+    id: "mint",
+    name: "Mint",
+    bg: "#093b38",
+    ink: "#d1ffed",
+    accent: "#6ae3b9",
+  },
+  {
+    id: "sun",
+    name: "Sunshine",
+    bg: "#392e09",
+    ink: "#fff3b3",
+    accent: "#ffce36",
+  },
+  { id: "ice", name: "Ice", bg: "#102738", ink: "#d3f7ff", accent: "#72ddf2" },
+  {
+    id: "mono",
+    name: "Monochrome",
+    bg: "#161616",
+    ink: "#f4f1eb",
+    accent: "#aaa6a0",
+  },
+] as const;
+export type CardPalette = (typeof CARD_PALETTES)[number]["id"];
