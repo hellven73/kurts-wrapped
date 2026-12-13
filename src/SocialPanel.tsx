@@ -120,7 +120,15 @@ export function SocialPanel({
         type="button"
         className="status-preset"
         aria-pressed={format === "portrait"}
-        onClick={() => setFormat("portrait")}
+        onClick={() => {
+          setFormat("portrait");
+          setVisibility((v) => ({
+            ...v,
+            rate: false,
+            achievements: false,
+            detentions: false,
+          }));
+        }}
       >
         <span>
           WhatsApp Status <small>Full-screen · 9:16</small>

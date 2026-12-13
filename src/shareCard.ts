@@ -180,69 +180,34 @@ export async function shareCard(
       x.fillText(s, m, y, w - m * 2);
     };
     x.fillStyle = light ? ink : bg;
-    x.fillRect(0, 0, w, 130);
+    x.fillRect(0, 0, w, h);
+    label("KURT’S WRAPPED " + YEAR, 205, 29);
+    if (r.name) label(r.name, 320, 74, "Caveat");
     x.save();
-    x.globalAlpha = 0.15;
-    x.strokeStyle = fg;
-    x.lineWidth = 2;
-    for (let i = 0; i < 7; i++) {
-      x.beginPath();
-      x.arc(w * 0.92, 580, 190 + i * 30, 0, Math.PI * 2);
-      x.stroke();
-    }
-    x.restore();
-    label("KURT’S WRAPPED / " + YEAR, 200, 30);
-    label(
-      r.name ? r.name + "’s year in maths." : "My year in maths.",
-      285,
-      49,
-      "Caveat",
-    );
-    x.save();
-    x.translate(840, 390);
-    x.rotate(0.14);
+    x.translate(w * 0.5, 800);
+    x.rotate(-0.11);
+    x.fillStyle = accent;
+    x.globalAlpha = 0.2;
+    x.fillRect(-w, -310, w * 2, 500);
+    x.globalAlpha = 1;
     x.fillStyle = fg;
-    x.fillRect(-145, -45, 290, 70);
-    x.fillStyle = light ? ink : bg;
-    x.font = '400 32px "Bebas Neue"';
+    x.font = '400 690px "Bebas Neue"';
     x.textAlign = "center";
-    x.fillText("YEAR COMPLETED", 0, 1);
+    x.fillText(
+      r.passed === undefined ? String(YEAR) : String(r.passed),
+      0,
+      160,
+      920,
+    );
     x.restore();
-    const score = r.passed === undefined ? String(YEAR) : String(r.passed);
-    label(score, 850, 540, design === "notebook" ? "Caveat" : "Bebas Neue");
-    if (r.passed !== undefined) {
-      x.font = '400 540px "Bebas Neue"';
-      const offset = Math.min(x.measureText(score).width, 590);
-      x.fillStyle = fg;
-      x.font = '400 170px "Bebas Neue"';
-      x.fillText("/ " + TOTAL_TESTS, m + Math.max(330, offset + 70), 840, 390);
-      label("TESTS PASSED", 925, 33);
-    }
-    x.save();
-    x.strokeStyle = fg;
-    x.globalAlpha = 0.5;
-    x.lineWidth = 2;
-    x.beginPath();
-    x.moveTo(m, 995);
-    x.lineTo(w - m, 995);
-    x.stroke();
-    x.restore();
-    let y = 1080;
-    const stats = [
-      ...(r.rate === undefined
-        ? []
-        : [Number(r.rate.toFixed(1)) + "% pass rate"]),
-      ...(r.detentions === undefined ? [] : [r.detentions + " detentions"]),
-    ];
-    if (stats.length) {
-      label(stats.join("   /   "), y, 39);
-      y += 110;
-    }
+    if (r.passed !== undefined)
+      label("/ " + TOTAL_TESTS + " tests passed", 1105, 48, "Caveat");
+    let y = 1260;
     if (r.personality) {
-      const words = r.personality.toUpperCase().split(" ");
+      const words = r.personality.replace(/^The /, "").toUpperCase().split(" ");
       const lines: string[] = [];
       let current = "";
-      x.font = '400 104px "Bebas Neue"';
+      x.font = '400 100px "Bebas Neue"';
       for (const word of words) {
         const next = current ? current + " " + word : word;
         if (x.measureText(next).width > w - m * 2 && current) {
@@ -252,34 +217,24 @@ export async function shareCard(
       }
       if (current) lines.push(current);
       for (const line of lines) {
-        label(line, y, 104, "Bebas Neue");
-        y += 105;
-      }
-      y += 30;
-    }
-    if (r.achievements?.length) {
-      for (const a of r.achievements.slice(0, 2)) {
-        label("✦ " + a, y, 29);
-        y += 45;
+        label(line, y, 100, "Bebas Neue");
+        y += 100;
       }
     }
-    label("you came. you calculated. you survived.", 1510, 43, "Caveat");
-    x.save();
-    x.translate(w - 130, 1470);
-    x.strokeStyle = fg;
-    x.lineWidth = 4;
-    for (let i = 0; i < 8; i++) {
-      x.rotate(Math.PI / 4);
-      x.beginPath();
-      x.moveTo(19, 0);
-      x.lineTo(43, 0);
-      x.stroke();
+    const details = [
+      ...(r.rate === undefined
+        ? []
+        : [Number(r.rate.toFixed(1)) + "% pass rate"]),
+      ...(r.detentions === undefined ? [] : [r.detentions + " detentions"]),
+    ];
+    if (details.length) {
+      label(details.join("  /  "), y + 30, 30);
+      y += 65;
     }
-    x.restore();
-    x.fillStyle = fg;
-    x.fillRect(m, 1600, w - m * 2, 2);
-    label("Make your Wrapped at:", 1670, 33);
-    label("hellven73.github.io/kurts-wrapped", 1720, 34);
+    if (r.achievements?.length)
+      label(r.achievements.slice(0, 2).join(" / "), y + 30, 25);
+    label("Make your Wrapped at:", 1665, 27);
+    label("hellven73.github.io/kurts-wrapped", 1720, 33);
     return new Promise((resolve, reject) =>
       c.toBlob(
         (b) => (b ? resolve(b) : reject(new Error("PNG export failed."))),
