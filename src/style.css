@@ -3583,3 +3583,145 @@ header {
     display: none;
   }
 }
+
+.preview-consent-note {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #afa5b8;
+  border-top: 1px solid #ffffff24;
+  margin-top: 28px;
+  padding-top: 20px;
+}
+.export-side .film-action-label {
+  font-size: 9px;
+  letter-spacing: 1.6px;
+  color: #948b9e;
+}
+.export-side .film-action-title {
+  font: 500 32px/1.15 "Space Grotesk Variable";
+  letter-spacing: -1px;
+  margin: 15px 0 28px;
+}
+.export-side > .primary,
+.export-side > .outline {
+  min-height: 48px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+.export-side > .outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.compact-replay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 2px 0 12px;
+  font-size: 12px;
+  color: #a99db2;
+}
+.film-settings,
+.record-management {
+  border-top: 1px solid #ffffff24;
+  padding: 14px 0;
+  font-size: 12px;
+}
+.film-settings > summary,
+.record-management > summary {
+  min-height: 38px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #a99db2;
+}
+.film-settings .quality-controls {
+  border: 0;
+  padding-top: 10px;
+  margin: 0;
+}
+.record-management p {
+  font-size: 11px;
+  line-height: 1.7;
+  color: #a99db2;
+}
+.record-management .text-button {
+  font-size: 11px;
+  min-height: 44px;
+  margin-right: 15px;
+}
+.record-management[open] {
+  color: #e7e0ee;
+}
+.share-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  background: #0009;
+  display: flex;
+  justify-content: flex-end;
+}
+.share-drawer {
+  width: min(100%, 520px);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #111112;
+  padding: 0 32px 28px;
+  border-left: 1px solid #ffffff2b;
+  animation: drawerIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.share-drawer > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #111112;
+  height: 76px;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid #ffffff20;
+  font-size: 10px;
+  letter-spacing: 1.3px;
+}
+.share-drawer .social-studio {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 25px;
+}
+.share-drawer > header button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.export-side .music-picker {
+  margin-top: 20px;
+}
+.export-side .music-hint {
+  display: none;
+}
+@keyframes drawerIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@media (max-width: 650px) {
+  .share-drawer {
+    padding: 0 20px 25px;
+    border-left: 0;
+  }
+  .export-side .film-action-title {
+    font-size: 28px;
+  }
+  .export-side {
+    padding-top: 24px !important;
+  }
+  .film-settings .quality-controls {
+    display: flex !important;
+    flex-direction: column;
+  }
+}

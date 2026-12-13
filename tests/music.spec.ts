@@ -30,7 +30,7 @@ test("music can change during playback without resetting the film", async ({
   await page.getByPlaceholder("Name or nickname").fill("Music test");
   await page.getByRole("button", { name: "Phonk", exact: true }).click();
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page.getByRole("button", { name: "Preview privately" }).click();
   const music = page.getByRole("button", { name: "Phonk", exact: true });
   await expect(music).toBeEnabled({ timeout: 30000 });
   await expect(music).toHaveAttribute("aria-pressed", "true");

@@ -48,7 +48,13 @@ test("published links open in a fresh browser context and revocation removes the
     .getByRole("spinbutton", { name: "Total detentions", exact: true })
     .fill("3");
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page.getByRole("button", { name: "Preview privately" }).click();
+  await expect(
+    page.getByRole("button", { name: "Share & save cards", exact: true }),
+  ).toBeEnabled({ timeout: 30000 });
+  await page
+    .getByRole("button", { name: "Share & save cards", exact: true })
+    .click();
   await expect(
     page.getByRole("button", { name: "Download share card", exact: true }),
   ).toBeEnabled({ timeout: 30000 });

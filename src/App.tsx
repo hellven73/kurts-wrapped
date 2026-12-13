@@ -6,8 +6,6 @@ import {
   type RecordChoices,
 } from "./records";
 import { socialAvailable } from "./social";
-import { shareCard } from "./shareCard";
-import { publicResult, defaultVisibility } from "./social";
 import { SocialPanel } from "./SocialPanel";
 import { SharedResult } from "./SharedResult";
 import { TAGLINE, WEEKS } from "./config";
@@ -60,13 +58,7 @@ import {
 import { Director, scenesFor } from "./director";
 import { prepareFonts } from "./fonts";
 import { SoundPlayer, soundtrack } from "./audio";
-import {
-  cardBlob,
-  download,
-  formats,
-  renderVideo,
-  type ExportFormat,
-} from "./export";
+import { download, formats, renderVideo, type ExportFormat } from "./export";
 const cx = (...s: (string | false | undefined)[]) =>
   s.filter(Boolean).join(" ");
 const IconArrow = () => <ArrowUpRight size={21} />;
@@ -386,14 +378,12 @@ function Entry({
   setValue,
   onClose,
   onStart,
-  saveForAdmin,
   onConsentChange,
 }: {
   value: Student;
   setValue: (s: Student) => void;
   onClose: () => void;
   onStart: (s: Student) => void;
-  saveForAdmin: boolean;
   onConsentChange: (v: boolean) => void;
 }) {
   const [step, setStep] = useState(0);
@@ -419,7 +409,10 @@ function Entry({
     setErrors(issues);
     if (issues.length) return;
     if (!step) setStep(1);
-    else onStart({ ...value, name: value.name.trim() });
+    else {
+      onConsentChange(socialAvailable);
+      onStart({ ...value, name: value.name.trim() });
+    }
   };
   useEffect(() => {
     if (
@@ -535,26 +528,6 @@ function Entry({
                   value={value.music ?? "trailer"}
                   onChange={(v) => set("music", v)}
                 />
-                <label className="record-consent">
-                  <input
-                    type="checkbox"
-                    checked={saveForAdmin}
-                    disabled={!socialAvailable}
-                    onChange={(e) => onConsentChange(e.target.checked)}
-                  />
-                  <span>
-                    <strong>Save my results for the site owner</strong>
-                    <small>
-                      My name, test results, detentions, optional answers and
-                      selected settings will be stored privately and visible to
-                      the site owner. This is optional. I can remove my record
-                      from this device.
-                    </small>
-                    {!socialAvailable && (
-                      <small>Private saving is currently unavailable.</small>
-                    )}
-                  </span>
-                </label>
                 <div className="live-maths">
                   <span>THE MATHS SO FAR</span>
                   <div>
@@ -699,8 +672,14 @@ function Entry({
                 >
                   <Plus size={17} /> Add a custom stat
                 </button>
+                <p className="preview-consent-note">
+                  Save & preview stores your name, results, answers and settings
+                  privately for the site owner. Preview privately keeps them on
+                  this device. You can remove saved results later.
+                </p>
                 <button className="primary wide" type="submit">
-                  Roll my Wrapped <Sparkles size={19} />
+                  {socialAvailable ? "Save & preview" : "Preview my Wrapped"}{" "}
+                  <Sparkles size={19} />
                 </button>
                 <div className="form-bottom">
                   <button
@@ -716,19 +695,17 @@ function Entry({
                   <button
                     type="button"
                     className="text-button"
-                    onClick={() =>
-                      onStart({
-                        ...emptyStudent,
-                        name: value.name.trim(),
-                        passed: value.passed,
-                        attempted: value.attempted,
-                        detentions: value.detentions,
-
-                        music: value.music,
-                      })
-                    }
+                    onClick={() => {
+                      const issues = validate(value);
+                      if (issues.length) {
+                        setErrors(issues);
+                        return;
+                      }
+                      onConsentChange(false);
+                      onStart({ ...value, name: value.name.trim() });
+                    }}
                   >
-                    Skip the extras <ArrowRight size={16} />
+                    Preview privately <ArrowRight size={16} />
                   </button>
                 </div>
               </>
@@ -805,6 +782,9 @@ function Film({
     [musicBusy, setMusicBusy] = useState(false),
     [low, setLow] = useState(window.innerWidth < 600),
     [exportOpen, setExportOpen] = useState(false),
+    [shareOpen, setShareOpen] = useState(false),
+    [recordError, setRecordError] = useState(false),
+    [saveRevision, setSaveRevision] = useState(0),
     [busy, setBusy] = useState(false),
     [progress, setProgress] = useState(0),
     [status, setStatus] = useState(""),
@@ -857,6 +837,7 @@ function Film({
     if (!recordConsent || demo || readOnly) return;
     let live = true;
     const commit = () => {
+      setRecordError(false);
       setRecordStatus("Saving your private record…");
       void saveResponse(sharingStudent, {
         ...recordChoices,
@@ -877,7 +858,10 @@ function Film({
           }
         })
         .catch((e) => {
-          if (live) setRecordStatus(e.message);
+          if (live) {
+            setRecordError(true);
+            setRecordStatus(e.message);
+          }
         });
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -891,6 +875,7 @@ function Film({
     };
   }, [
     recordConsent,
+    saveRevision,
     sharingStudent,
     recordChoices,
     music,
@@ -903,6 +888,44 @@ function Film({
     demo,
     readOnly,
   ]);
+  useEffect(() => {
+    if (!shareOpen) return;
+    const prior = document.activeElement as HTMLElement,
+      scroll = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const drawer = document.querySelector(".share-drawer") as HTMLElement;
+    const focusables = () =>
+      Array.from(
+        drawer?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled),input,select,a[href],summary",
+        ) ?? [],
+      ).filter((e) => e.getClientRects().length > 0);
+    focusables()[0]?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShareOpen(false);
+        return;
+      }
+      if (e.key === "Tab") {
+        const list = focusables(),
+          first = list[0],
+          last = list.at(-1);
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.body.style.overflow = scroll;
+      document.removeEventListener("keydown", key);
+      prior?.focus();
+    };
+  }, [shareOpen]);
   const modalRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!exportOpen) return;
@@ -1133,50 +1156,6 @@ function Film({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [ready, exportOpen]);
-  const saveCard = async () => {
-    try {
-      download(
-        await shareCard(
-          publicResult(student, defaultVisibility),
-          "portrait",
-          "poster",
-        ),
-        "kurts-wrapped-2026-card.png",
-      );
-      setToast("Your test summary is ready to save.");
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
-  const share = async () => {
-    try {
-      const blob = await shareCard(
-        publicResult(student, defaultVisibility),
-        "portrait",
-        "poster",
-      );
-      const file = new File([blob], "kurts-wrapped-2026-card.png", {
-        type: "image/png",
-      });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: "Kurt’s Wrapped 2026",
-          text: "You came. You calculated. You survived.",
-        });
-      } else {
-        await navigator.clipboard.writeText(
-          "Make your own Kurt’s Wrapped 2026: " + location.href.split("#")[0],
-        );
-        setToast("Site link copied. Download the PNG to share your stats.");
-      }
-    } catch (e) {
-      if ((e as Error).name !== "AbortError")
-        setToast(
-          "Sharing is unavailable here. Save the PNG or copy the site URL.",
-        );
-    }
-  };
   const render = async () => {
     const f = choices.find((x) => x.id === selected);
     if (!f) return;
@@ -1360,14 +1339,7 @@ function Film({
                 <button className="outline" onClick={() => void play(0)}>
                   Replay
                 </button>
-                <button
-                  className="primary"
-                  onClick={() =>
-                    document.querySelector(".social-studio")?.scrollIntoView({
-                      behavior: reduced ? "instant" : "smooth",
-                    })
-                  }
-                >
+                <button className="primary" onClick={() => setShareOpen(true)}>
                   Share your year
                 </button>
               </div>
@@ -1475,22 +1447,18 @@ function Film({
             <button
               className="outline"
               disabled={!ready || musicBusy}
-              onClick={() => void share()}
+              onClick={() => {
+                stop();
+                setShareOpen(true);
+              }}
             >
               <Share2 size={16} /> Share
             </button>
           </div>
         </div>
         <aside className="export-side">
-          <div className="export-kicker">
-            <AudioLines size={19} />
-            <span>ORIGINAL SOUNDTRACK</span>
-          </div>
-          <h2>
-            Keep your <br />
-            year.
-          </h2>
-          <p>Download your film or save a test summary.</p>
+          <span className="film-action-label">YOUR WRAPPED</span>
+          <h2 className="film-action-title">Keep this one.</h2>
           <button
             className="primary wide"
             disabled={!ready || musicBusy}
@@ -1505,40 +1473,22 @@ function Film({
           <button
             className="outline wide"
             disabled={!ready || musicBusy}
-            onClick={() => void saveCard()}
+            onClick={() => {
+              stop();
+              setShareOpen(true);
+            }}
           >
-            Save test summary as PNG <ArrowUpRight size={17} />
+            <Share2 size={16} /> Share & save cards
           </button>
-          <div className="film-secondary-actions">
-            <button
-              className="text-button share-button"
-              disabled={!ready || musicBusy}
-              onClick={() => void share()}
-            >
-              <Share2 size={17} /> Share your Wrapped
-            </button>
-            <button
-              className="text-button"
-              aria-label="Replay my Wrapped"
-              disabled={!ready || musicBusy}
-              onClick={() => void play(0)}
-            >
-              <RotateCcw size={16} />
-              Replay
-            </button>
-          </div>
-          {!readOnly && (
-            <button
-              className="text-button social-jump"
-              onClick={() =>
-                document
-                  .querySelector(".social-studio")
-                  ?.scrollIntoView({ behavior: reduced ? "instant" : "smooth" })
-              }
-            >
-              Choose share card & privacy <ArrowRight size={15} />
-            </button>
-          )}
+          <button
+            className="text-button compact-replay"
+            aria-label="Replay my Wrapped"
+            disabled={!ready || musicBusy}
+            onClick={() => void play(0)}
+          >
+            <RotateCcw size={16} />
+            Replay
+          </button>
           <MusicPicker
             value={music}
             disabled={!ready || musicBusy || busy}
@@ -1549,72 +1499,131 @@ function Film({
               ? "Mixing your track…"
               : "Your track goes in the download, too."}
           </p>
-          <div className="quality-controls">
-            <span>
-              <Settings2 size={15} /> PLAYBACK SETTINGS
-            </span>
-            <label>
-              <input
-                type="checkbox"
-                checked={low}
-                onChange={(e) => setLow(e.target.checked)}
-              />{" "}
-              Low-power mode
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={reduced}
-                onChange={(e) => setReduced(e.target.checked)}
-              />{" "}
-              Reduced motion
-            </label>
-            <small>
-              Exports use the same effects settings. Soundtrack is included,
-              even if playback is muted.
-            </small>
-          </div>
+          <details className="film-settings">
+            <summary>
+              Playback settings <ChevronDown size={15} />
+            </summary>
+            <div className="quality-controls">
+              <span>
+                <Settings2 size={15} /> PLAYBACK SETTINGS
+              </span>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={low}
+                  onChange={(e) => setLow(e.target.checked)}
+                />{" "}
+                Low-power mode
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={reduced}
+                  onChange={(e) => setReduced(e.target.checked)}
+                />{" "}
+                Reduced motion
+              </label>
+              <small>
+                Exports use the same effects settings. Soundtrack is included,
+                even if playback is muted.
+              </small>
+            </div>
+          </details>
           <PersonalityRules student={student} mobile />
-          {!readOnly && (
+          {!readOnly && !demo && (
+            <details
+              className="record-management"
+              open={recordError || undefined}
+            >
+              <summary>
+                {recordError
+                  ? "Saving failed — retry"
+                  : recordConsent
+                    ? recordExists
+                      ? "Saved for site owner"
+                      : "Saving your record…"
+                    : recordExists
+                      ? "Previously saved record"
+                      : "Private preview · not saved"}
+              </summary>
+              <p>
+                Your name, results, answers and selected options are saved
+                privately only if you choose to save.
+              </p>
+              {recordStatus && <p role="status">{recordStatus}</p>}
+              {(!recordConsent || recordError) && (
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    initialRecordSave.current = false;
+                    onConsentChange(true);
+                    setSaveRevision((n) => n + 1);
+                  }}
+                >
+                  {recordError
+                    ? "Retry saving"
+                    : "Save results for the site owner"}
+                </button>
+              )}
+              {(recordExists || recordConsent) && (
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    onConsentChange(false);
+                    setRecordStatus("Removing your private record…");
+                    void withdrawResponse()
+                      .then(() => {
+                        setRecordExists(false);
+                        setRecordError(false);
+                        setRecordStatus(
+                          "Your private record has been removed.",
+                        );
+                      })
+                      .catch((e) => {
+                        setRecordError(true);
+                        setRecordStatus(e.message);
+                      });
+                  }}
+                >
+                  Remove my private record
+                </button>
+              )}
+            </details>
+          )}
+        </aside>
+      </main>
+      <Footer reduced={reduced} setReduced={setReduced} />
+      {shareOpen && (
+        <div
+          className="share-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShareOpen(false);
+          }}
+        >
+          <section
+            className="share-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share and save your Wrapped"
+          >
+            <header>
+              <span>SHARE YOUR YEAR</span>
+              <button
+                className="text-button"
+                aria-label="Close share options"
+                onClick={() => setShareOpen(false)}
+              >
+                <X size={20} />
+              </button>
+            </header>
             <SocialPanel
               student={sharingStudent}
               glitchUnlocked={glitchUnlocked}
               onChoices={setRecordChoices}
             />
-          )}
-          {!readOnly && !demo && (recordConsent || recordExists) && (
-            <section className="saved-record">
-              <p role="status">
-                {recordStatus ||
-                  (recordConsent
-                    ? "Preparing your private record…"
-                    : "A private record from this device is saved. It will not be updated unless you choose saving again.")}
-              </p>
-              <button
-                className="text-button"
-                onClick={() => {
-                  onConsentChange(false);
-                  setRecordStatus("Removing your private record…");
-                  void withdrawResponse()
-                    .then(() => {
-                      setRecordExists(false);
-                      setRecordStatus("Your private record has been removed.");
-                    })
-                    .catch((e) => setRecordStatus(e.message));
-                }}
-              >
-                Remove my private record
-              </button>
-            </section>
-          )}
-          {!recordConsent && !recordExists && recordStatus && (
-            <p role="status" className="saved-record">
-              {recordStatus}
-            </p>
-          )}
-        </aside>
-      </main>
-      <Footer reduced={reduced} setReduced={setReduced} />
+          </section>
+        </div>
+      )}
       {toast && (
         <div className="toast" role="status">
           <Check size={18} />
@@ -1811,7 +1820,6 @@ function WrappedApp() {
     <Entry
       value={student}
       setValue={setStudent}
-      saveForAdmin={saveForAdmin}
       onConsentChange={setSaveForAdmin}
       onClose={() => setPage("home")}
       onStart={(s) => start(s)}

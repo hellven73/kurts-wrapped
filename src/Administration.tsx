@@ -13,6 +13,8 @@ export function Administration() {
     [page, setPage] = useState(0),
     [query, setQuery] = useState(""),
     [busy, setBusy] = useState(false),
+    [loaded, setLoaded] = useState(false),
+    [refreshing, setRefreshing] = useState(false),
     [error, setError] = useState(""),
     [selected, setSelected] = useState<AdminRow | null>(null),
     [confirmDelete, setConfirmDelete] = useState<string | null>(null),
@@ -20,9 +22,12 @@ export function Administration() {
     [revision, setRevision] = useState(0);
   const requestVersion = useRef(0),
     pendingReads = useRef(0),
-    busyRef = useRef(false);
+    busyRef = useRef(false),
+    loadedRef = useRef(false);
   busyRef.current = busy;
   const clear = () => {
+    setBusy(false);
+    setRefreshing(false);
     requestVersion.current++;
     setToken("");
     setPassword("");
@@ -30,6 +35,8 @@ export function Administration() {
     setSelected(null);
     setConfirmDelete(null);
     setTotal(0);
+    setLoaded(false);
+    loadedRef.current = false;
     setExpiry(0);
   };
   const fail = (e: unknown) => {
@@ -58,11 +65,14 @@ export function Administration() {
     let live = true;
     const version = ++requestVersion.current;
     const timer = setTimeout(() => {
-      setBusy(true);
+      if (!loadedRef.current) setBusy(true);
+      setRefreshing(true);
       pendingReads.current++;
       void adminRequest("admin-list", token, { page, query })
         .then((r) => {
           if (live && version === requestVersion.current) {
+            loadedRef.current = true;
+            setLoaded(true);
             setRows(r.rows);
             setSelected((previous) =>
               previous
@@ -79,7 +89,10 @@ export function Administration() {
         })
         .finally(() => {
           pendingReads.current--;
-          if (live) setBusy(false);
+          if (live) {
+            setBusy(false);
+            setRefreshing(false);
+          }
         });
     }, 250);
     return () => {
@@ -217,8 +230,8 @@ export function Administration() {
               <span className="eyebrow">{YEAR} / PRIVATE RECORDS</span>
               <h1>Student results.</h1>
               <p>
-                {total} saved records · only students who chose to save are
-                included.
+                {loaded ? `${total} saved records` : "Loading saved records…"} ·
+                only students who chose to save are included.
               </p>
             </div>
             <button
@@ -250,12 +263,12 @@ export function Administration() {
               Refresh
             </button>
             <span>
-              {busy
-                ? "Loading…"
+              {!loaded
+                ? "Loading records…"
                 : `Page ${page + 1} of ${Math.max(1, Math.ceil(total / 25))}`}
             </span>
           </div>
-          <div className="admin-table-wrap" aria-busy={busy}>
+          <div className="admin-table-wrap" aria-busy={busy || refreshing}>
             <table>
               <thead>
                 <tr>
@@ -296,7 +309,7 @@ export function Administration() {
                 ))}
               </tbody>
             </table>
-            {!rows.length && !busy && (
+            {!rows.length && loaded && !busy && (
               <p className="admin-empty">
                 {query
                   ? "No matching records."

@@ -82,3 +82,7 @@ The share studio exports 1080×1080, 1080×1920 and 1200×630 PNGs in two design
 ## Shared film playback
 
 Published result links open a muted autoplay film with play/pause, replay, scrubbing, scene skipping, fullscreen and sound controls. The public renderer uses only the published DTO; it never looks up private administrator records or substitutes hidden detention counts. Missing fields omit their scenes. Visitors can download a card or create their own Wrapped.
+
+## Film page actions
+
+The film sidebar contains only video export, a share-card drawer, replay and soundtrack selection. Advanced playback options and saving management are collapsed. The form offers explicit Save & preview or Preview privately actions; failures are shown with a retry control rather than silently treating an unsaved result as saved.

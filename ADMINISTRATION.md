@@ -4,7 +4,7 @@ Open https://hellven73.github.io/kurts-wrapped/administration and use the passwo
 
 ## What is saved
 
-Students can select **Save my results for the site owner** before starting. It is unchecked by default. This stores their entered name or nickname, passed and attempted tests, detentions, optional streaks and written answers, custom statistics, and selected soundtrack, motion, volume, video-export and share-card settings. The consent version and timestamps are recorded. Example films and read-only shared results are excluded. Browsing and typing alone do not create private records.
+The final form offers two explicit actions: **Save & preview** sends a private record to the site owner, while **Preview privately** keeps the new result on-device. The saving disclosure sits directly above these actions. This stores their entered name or nickname, passed and attempted tests, detentions, optional streaks and written answers, custom statistics, and selected soundtrack, motion, volume, video-export and share-card settings. The consent version and timestamps are recorded. Example films and read-only shared results are excluded. Browsing and typing alone do not create private records.
 
 One private record per browser removal key and edition is updated when selected settings change, as soon as the preview opens. Subsequent option changes use a short debounce. Private saved records are separate from voluntarily published links. Students can remove their private record from the player. Public link revocation remains a separate control. Clearing the browser's storage loses its private removal capability; the site owner can still locate and delete the record by name in administration.
 
@@ -44,4 +44,6 @@ Enter the new password when prompted; typing is hidden. Paste the resulting SQL 
 
 ## Verification
 
-Live tests confirmed rejection of unauthenticated requests and incorrect passwords, explicit-consent enforcement, saving names and choices, authenticated record reads, deletion, and server-side logout revocation. Public database requests were denied for records, credentials and sessions. Synthetic test records were removed. Browser tests cover mobile layout, escaped names, search UI, CSV download, deletion confirmation, default opt-out, changed soundtrack settings and withdrawal.
+Live tests confirmed rejection of unauthenticated requests and incorrect passwords, explicit-consent enforcement, saving names and choices, authenticated record reads, deletion, and server-side logout revocation. Public database requests were denied for records, credentials and sessions. Synthetic test records were removed. Browser tests cover mobile layout, escaped names, search UI, CSV download, deletion confirmation, explicit private-preview and save actions, changed soundtrack settings and withdrawal.
+
+The live form-to-admin flow was verified by creating a synthetic named result through Save & preview and watching it appear automatically in an authenticated admin tab. The synthetic record was withdrawn after the test.

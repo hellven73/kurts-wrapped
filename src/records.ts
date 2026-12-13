@@ -35,7 +35,10 @@ export function saveResponse(student: Student, choices: RecordChoices) {
       localStorage.setItem("kw-private-record-v1", data.id);
       return data.id as string;
     });
-  saves = work.then(() => {});
+  saves = work.then(
+    () => {},
+    () => {},
+  );
   return work;
 }
 export async function withdrawResponse() {

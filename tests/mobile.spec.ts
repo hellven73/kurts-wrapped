@@ -8,7 +8,7 @@ test("phone player fits the viewport and scene jumping works", async ({
   await page.getByPlaceholder("Name or nickname").fill("Phone test");
   await expect(page.getByLabel(/Kurt rage mode/)).toHaveCount(0);
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page.getByRole("button", { name: "Preview privately" }).click();
   await expect(
     page.getByRole("button", { name: "Save film", exact: true }),
   ).toBeEnabled({ timeout: 30000 });
@@ -47,7 +47,7 @@ test("phone player fits the viewport and scene jumping works", async ({
   await page.getByRole("button", { name: "Close export" }).click();
   await page.getByRole("button", { name: "Edit my numbers" }).click();
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page.getByRole("button", { name: "Preview privately" }).click();
   await expect(
     page.getByRole("button", { name: "Save film", exact: true }),
   ).toBeEnabled({ timeout: 30000 });
@@ -67,7 +67,7 @@ test("small phone keeps touch controls and a readable form within the screen", a
     page.getByRole("spinbutton", { name: "Tests passed", exact: true }),
   ).toHaveAttribute("max", "20");
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page.getByRole("button", { name: "Preview privately" }).click();
   await expect(
     page.getByRole("button", { name: "Save film", exact: true }),
   ).toBeEnabled({ timeout: 30000 });

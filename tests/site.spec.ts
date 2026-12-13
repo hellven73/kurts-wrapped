@@ -25,7 +25,7 @@ test("form validation, deterministic seek, settings, PNG and real video export",
     .getByRole("spinbutton", { name: "Tests passed", exact: true })
     .fill("20");
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page.getByRole("button", { name: "Preview privately" }).click();
   await expect(page.getByRole("button", { name: "Export film" })).toBeEnabled({
     timeout: 30000,
   });
@@ -59,6 +59,7 @@ test("form validation, deterministic seek, settings, PNG and real video export",
   }
   expect(maxDelta).toBeLessThanOrEqual(1);
   expect(changed / beforePixels.data.length).toBeLessThan(0.001);
+  await page.locator(".film-settings > summary").click();
   await page.getByLabel("Low-power mode").check();
   await page.getByRole("slider", { name: "Film timeline" }).fill("30");
   await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -70,8 +71,14 @@ test("form validation, deterministic seek, settings, PNG and real video export",
     ),
   ).toBeGreaterThan(30);
   const png = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save test summary as PNG" }).click();
+  await page
+    .getByRole("button", { name: "Share & save cards", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Download share card", exact: true })
+    .click();
   await (await png).saveAs(`test-results/card-${info.project.name}.png`);
+  await page.getByRole("button", { name: "Close share options" }).click();
   await page.getByRole("button", { name: "Export film" }).click();
   await page.getByLabel("Resolution").selectOption("720");
   await expect(page.getByLabel("Available format")).not.toHaveValue("", {

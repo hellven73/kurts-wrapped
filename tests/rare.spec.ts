@@ -65,7 +65,7 @@ test("seven logo taps in the closing scene unlock a harmless hidden achievement"
   await page.getByRole("button", { name: "Make my Wrapped" }).click();
   await page.getByPlaceholder("Name or nickname").fill("Secret test");
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page.getByRole("button", { name: "Preview privately" }).click();
   await expect(
     page.getByRole("button", { name: "Pause", exact: true }),
   ).toBeEnabled({ timeout: 30000 });

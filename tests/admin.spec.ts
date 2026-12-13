@@ -117,23 +117,19 @@ test("named record saving is explicit, captures choices and supports withdrawal"
   });
   await page.goto("./");
   await page.getByRole("button", { name: "Make my Wrapped" }).click();
-  await expect(
-    page.getByRole("checkbox", { name: /Save my results for the site owner/ }),
-  ).not.toBeChecked();
   await page.getByPlaceholder("Name or nickname").fill("Named test");
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page.getByRole("button", { name: "Preview privately" }).click();
   await expect(
-    page.getByRole("button", { name: "Save film", exact: true }),
+    page.getByRole("button", { name: "Share & save cards", exact: true }),
   ).toBeEnabled({ timeout: 30000 });
   await page.waitForTimeout(1200);
   expect(posts.filter((x) => x.action === "save-response")).toHaveLength(0);
   await page.getByRole("button", { name: "Edit my numbers" }).click();
-  await page
-    .getByRole("checkbox", { name: /Save my results for the site owner/ })
-    .check();
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page
+    .getByRole("button", { name: "Save & preview", exact: true })
+    .click();
   await expect
     .poll(() => posts.filter((x) => x.action === "save-response").length)
     .toBeGreaterThan(0);
@@ -148,6 +144,7 @@ test("named record saving is explicit, captures choices and supports withdrawal"
         .some((x) => x.choices.music === "phonk"),
     )
     .toBe(true);
+  await page.locator(".record-management > summary").click();
   await page.getByRole("button", { name: "Remove my private record" }).click();
   await expect
     .poll(() => posts.some((x) => x.action === "withdraw-response"))
@@ -155,4 +152,41 @@ test("named record saving is explicit, captures choices and supports withdrawal"
   await expect(
     page.getByRole("button", { name: "Remove my private record" }),
   ).toHaveCount(0);
+});
+test("a failed preview save is visible and can be retried", async ({
+  page,
+}) => {
+  let attempts = 0;
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/functions/v1/kurts-wrapped", async (route) => {
+    const b = route.request().postDataJSON();
+    if (b.action === "save-response") {
+      attempts++;
+      await route.fulfill({
+        status: attempts === 1 ? 503 : 200,
+        json:
+          attempts === 1
+            ? { error: "Temporary save failure" }
+            : { id: "91c187cb-0443-4e09-9fc4-761b99bc0180", saved: true },
+      });
+    } else await route.fulfill({ json: { deleted: true } });
+  });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Make my Wrapped" }).click();
+  await page.getByPlaceholder("Name or nickname").fill("Retry test");
+  await page.getByRole("button", { name: "Next: personal details" }).click();
+  await page
+    .getByRole("button", { name: "Save & preview", exact: true })
+    .click();
+  await expect(page.getByRole("button", { name: "Retry saving" })).toBeVisible({
+    timeout: 30000,
+  });
+  await page.getByRole("button", { name: "Retry saving" }).click();
+  await expect(page.locator(".record-management>summary")).toHaveText(
+    "Saved for site owner",
+    { timeout: 30000 },
+  );
+  expect(attempts).toBe(2);
+  expect(errors).toEqual([]);
 });

@@ -74,7 +74,13 @@ test("share studio respects opt-outs and has no leaderboard", async ({
   await page.getByRole("button", { name: "Make my Wrapped" }).click();
   await page.getByPlaceholder("Name or nickname").fill("Privacy test");
   await page.getByRole("button", { name: "Next: personal details" }).click();
-  await page.getByRole("button", { name: "Skip the extras" }).click();
+  await page.getByRole("button", { name: "Preview privately" }).click();
+  await expect(
+    page.getByRole("button", { name: "Share & save cards", exact: true }),
+  ).toBeEnabled({ timeout: 30000 });
+  await page
+    .getByRole("button", { name: "Share & save cards", exact: true })
+    .click();
   await expect(
     page.getByRole("button", { name: "Download share card", exact: true }),
   ).toBeEnabled({ timeout: 30000 });
@@ -87,7 +93,7 @@ test("share studio respects opt-outs and has no leaderboard", async ({
   await page.getByLabel("Card format").selectOption("landscape");
   await page.getByLabel("Card design").selectOption("type");
   await page.waitForTimeout(700);
-  await page.getByRole("button", { name: "Pause", exact: true }).click();
+
   await page.screenshot({
     path: "../verification/social-studio.png",
     fullPage: true,
