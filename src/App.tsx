@@ -269,10 +269,7 @@ function Home({
               <span>02</span>
               <div>
                 <h3>Roll the trailer.</h3>
-                <p>
-                  A full-length vertical film. Original beats, 3D motion and a
-                  plot twist.
-                </p>
+                <p>Whip zooms, bass hits and the detention reveal.</p>
               </div>
             </article>
             <article>
@@ -1304,15 +1301,12 @@ function Film({
             <span>ORIGINAL SOUNDTRACK</span>
           </div>
           <h2>
-            This belongs
-            <br />
+            This belongs <br />
             in the gc.
           </h2>
           <p>
-            Save the edit.
-            <br />
-            Keep the receipts.
-            <br />
+            Save the edit. <br />
+            Keep the receipts. <br />
             Let the gc investigate.
           </p>
           <button
