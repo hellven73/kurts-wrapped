@@ -135,7 +135,7 @@ export async function renderVideo(
       height: canvas.height,
       framerate: 30,
       bitrate: width >= 1080 ? 8000000 : 3500000,
-      hardwareAcceleration: "prefer-hardware",
+      hardwareAcceleration: "no-preference",
       ...(mp4 ? { avc: { format: "avc" as const } } : {}),
     });
     ae.configure({

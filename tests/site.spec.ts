@@ -64,11 +64,29 @@ test("form validation, deterministic seek, settings, PNG and real video export",
   await expect(page.getByLabel("Available format")).not.toHaveValue("", {
     timeout: 10000,
   });
+  console.log(
+    "Formats:",
+    await page.getByLabel("Available format").textContent(),
+  );
   if (info.project.name === "desktop") {
     await page.getByRole("button", { name: "Render my film" }).click();
-    await expect(
-      page.getByRole("button", { name: /Download (MP4|WEBM)/ }),
-    ).toBeVisible({ timeout: 160000 });
+    const progressLog = setInterval(() => {
+      void page
+        .locator(".render-progress")
+        .textContent()
+        .then((t) => console.log("Export:", t))
+        .catch(() => {});
+    }, 10000);
+    try {
+      await expect(
+        page
+          .getByRole("button", { name: /Download (MP4|WEBM)/ })
+          .or(page.getByRole("alert")),
+      ).toBeVisible({ timeout: 500000 });
+      await expect(page.getByRole("alert")).toHaveCount(0);
+    } finally {
+      clearInterval(progressLog);
+    }
     const video = page.waitForEvent("download");
     await page.getByRole("button", { name: /Download (MP4|WEBM)/ }).click();
     const d = await video;

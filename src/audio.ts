@@ -10,6 +10,8 @@ export async function soundtrack(
 ) {
   const samples = new Float32Array(Math.ceil(duration * SR));
   const detention = scenes.find((x) => x.id === "detention")!.start;
+  const results = scenes.find((x) => x.id === "passes")!.start;
+  const title = scenes.find((x) => x.id === "personality")!.start;
   const notes = [55, 55, 65.406, 73.416, 55, 82.407, 73.416, 65.406];
   for (let base = 0; base < samples.length; base += SR) {
     for (let i = base; i < Math.min(samples.length, base + SR); i++) {
@@ -63,8 +65,6 @@ export async function soundtrack(
           Math.sin(t * 2 * Math.PI * (zero ? 440 : 38)) *
           Math.exp(-drop * 3) *
           0.32;
-      const results = scenes.find((x) => x.id === "passes")!.start;
-      const title = scenes.find((x) => x.id === "personality")!.start;
       const ct = t - results;
       const counter =
         ct >= 0 && ct < 2.5 ? noise * Math.exp(-(ct % 0.08) * 110) * 0.055 : 0;

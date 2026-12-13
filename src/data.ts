@@ -160,11 +160,11 @@ export function personality(s: Student) {
 }
 export function achievements(s: Student) {
   return [
+    s.achievement || null,
     s.passed === 40 ? "Forty out of forty" : null,
     s.detentions === 0 ? "Clean record" : null,
     (s.passStreak ?? 0) >= 5 ? `${s.passStreak}-test hot streak` : null,
     s.attempted === 40 ? "Full season completed" : null,
-    s.achievement || null,
   ].filter(Boolean) as string[];
 }
 export function details(s: Student): CustomStat[] {

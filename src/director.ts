@@ -23,7 +23,15 @@ export function scenesFor(s: Student): Scene[] {
     ["passes", "The results", 10],
     ["rate", "The percentage", 10],
     ["detention", "The plot twist", 12],
-    ...(details(s).length ? [["details", "The side quests", 12]] : []),
+    ...(details(s).length
+      ? [
+          [
+            "details",
+            "The side quests",
+            Math.max(8, Math.ceil(details(s).length / 3) * 6),
+          ],
+        ]
+      : []),
     ["personality", "Your title", 10],
     ["recap", "The final receipt", 10],
   ].map(([id, label, duration]) => {
@@ -601,9 +609,9 @@ export class Director {
     } else if (scene.id === "details") {
       const items = details(s),
         groups = Math.ceil(items.length / 3),
-        idx = Math.min(groups - 1, Math.floor(u / (12 / groups))),
+        idx = Math.min(groups - 1, Math.floor(u / (scene.duration / groups))),
         slice = items.slice(idx * 3, idx * 3 + 3),
-        loc = u % (12 / groups);
+        loc = u % (scene.duration / groups);
       this.text("THE SIDE", 270, 180, 100, accent);
       this.text("QUESTS.", 270, 270, 100);
       slice.forEach((item, i) => {

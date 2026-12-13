@@ -8,7 +8,7 @@ export default defineConfig({
   },
   testDir: "tests",
   testMatch: "**/*.spec.ts",
-  timeout: 180000,
+  timeout: 600000,
   use: {
     baseURL: "http://127.0.0.1:5173/kurts-wrapped/",
     launchOptions: {

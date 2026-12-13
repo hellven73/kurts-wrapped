@@ -1370,6 +1370,9 @@ export default function App() {
       matchMedia("(prefers-reduced-motion: reduce)").matches,
     ),
     [demo, setDemo] = useState(false);
+  useEffect(() => {
+    document.documentElement.dataset.motion = reduced ? "reduced" : "full";
+  }, [reduced]);
   const audio = useRef<SoundPlayer | null>(null);
   const start = (s: Student, isDemo = false) => {
     if (validate(s).length) return;
