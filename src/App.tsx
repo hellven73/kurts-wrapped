@@ -1,3 +1,11 @@
+import { Administration } from "./Administration";
+import {
+  saveResponse,
+  withdrawResponse,
+  hasPrivateRecord,
+  type RecordChoices,
+} from "./records";
+import { socialAvailable } from "./social";
 import { shareCard } from "./shareCard";
 import { publicResult, defaultVisibility } from "./social";
 import { SocialPanel } from "./SocialPanel";
@@ -220,7 +228,7 @@ function Home({
             </div>
             <div className="privacy-line">
               <ShieldCheck size={15} />
-              <span>No account. Private until you share.</span>
+              <span>No account. Choose what you save or share.</span>
             </div>
           </div>
           <HeroArt reduced={reduced} />
@@ -378,11 +386,15 @@ function Entry({
   setValue,
   onClose,
   onStart,
+  saveForAdmin,
+  onConsentChange,
 }: {
   value: Student;
   setValue: (s: Student) => void;
   onClose: () => void;
   onStart: (s: Student) => void;
+  saveForAdmin: boolean;
+  onConsentChange: (v: boolean) => void;
 }) {
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
@@ -457,7 +469,8 @@ function Entry({
             <p>
               Stored only in this tab.
               <br />
-              Nothing is uploaded until you explicitly publish selected results.
+              Nothing is uploaded unless you choose private saving or publish
+              selected results.
             </p>
           </div>
         </aside>
@@ -522,6 +535,26 @@ function Entry({
                   value={value.music ?? "trailer"}
                   onChange={(v) => set("music", v)}
                 />
+                <label className="record-consent">
+                  <input
+                    type="checkbox"
+                    checked={saveForAdmin}
+                    disabled={!socialAvailable}
+                    onChange={(e) => onConsentChange(e.target.checked)}
+                  />
+                  <span>
+                    <strong>Save my results for the site owner</strong>
+                    <small>
+                      My name, test results, detentions, optional answers and
+                      selected settings will be stored privately and visible to
+                      the site owner. This is optional. I can remove my record
+                      from this device.
+                    </small>
+                    {!socialAvailable && (
+                      <small>Private saving is currently unavailable.</small>
+                    )}
+                  </span>
+                </label>
                 <div className="live-maths">
                   <span>THE MATHS SO FAR</span>
                   <div>
@@ -706,7 +739,7 @@ function Entry({
       <footer>
         <p>
           Unofficial and unaffiliated with Kurt’s Mathematics Centre. Your
-          numbers, your device.
+          results are saved only when you choose to save or share.
         </p>
       </footer>
     </>
@@ -741,8 +774,12 @@ function Film({
   audio,
   demo,
   readOnly = false,
+  recordConsent = false,
+  onConsentChange,
 }: {
   readOnly?: boolean;
+  recordConsent?: boolean;
+  onConsentChange: (v: boolean) => void;
   student: Student;
   onEdit: () => void;
   onHome: () => void;
@@ -779,7 +816,10 @@ function Film({
     [toast, setToast] = useState(""),
     [logoTaps, setLogoTaps] = useState(0),
     [glitched, setGlitched] = useState(false),
-    [glitchUnlocked, setGlitchUnlocked] = useState(false);
+    [glitchUnlocked, setGlitchUnlocked] = useState(false),
+    [recordChoices, setRecordChoices] = useState<RecordChoices>({}),
+    [recordStatus, setRecordStatus] = useState(""),
+    [recordExists, setRecordExists] = useState(hasPrivateRecord);
   useEffect(() => {
     if (!glitched) return;
     const timer = setTimeout(() => setGlitched(false), 4000);
@@ -812,6 +852,51 @@ function Film({
     () => ({ ...student, music }),
     [student, music],
   );
+  useEffect(() => {
+    if (!recordConsent || demo || readOnly) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      setRecordStatus("Saving your private record…");
+      void saveResponse(sharingStudent, {
+        ...recordChoices,
+        music,
+        lowQuality: low,
+        reducedMotion: reduced,
+        volume,
+        muted,
+        exportWidth: width,
+        exportFormat: selected,
+      })
+        .then(() => {
+          if (live) {
+            setRecordExists(true);
+            setRecordStatus(
+              "Your name, results and selected settings are saved privately for the site owner.",
+            );
+          }
+        })
+        .catch((e) => {
+          if (live) setRecordStatus(e.message);
+        });
+    }, 800);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [
+    recordConsent,
+    sharingStudent,
+    recordChoices,
+    music,
+    low,
+    reduced,
+    volume,
+    muted,
+    width,
+    selected,
+    demo,
+    readOnly,
+  ]);
   const modalRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!exportOpen) return;
@@ -1477,7 +1562,38 @@ function Film({
             <SocialPanel
               student={sharingStudent}
               glitchUnlocked={glitchUnlocked}
+              onChoices={setRecordChoices}
             />
+          )}
+          {!readOnly && !demo && (recordConsent || recordExists) && (
+            <section className="saved-record">
+              <p role="status">
+                {recordStatus ||
+                  (recordConsent
+                    ? "Preparing your private record…"
+                    : "A private record from this device is saved. It will not be updated unless you choose saving again.")}
+              </p>
+              <button
+                className="text-button"
+                onClick={() => {
+                  onConsentChange(false);
+                  setRecordStatus("Removing your private record…");
+                  void withdrawResponse()
+                    .then(() => {
+                      setRecordExists(false);
+                      setRecordStatus("Your private record has been removed.");
+                    })
+                    .catch((e) => setRecordStatus(e.message));
+                }}
+              >
+                Remove my private record
+              </button>
+            </section>
+          )}
+          {!recordConsent && !recordExists && recordStatus && (
+            <p role="status" className="saved-record">
+              {recordStatus}
+            </p>
           )}
           <button className="text-button" onClick={() => void play(0)}>
             Replay my Wrapped
@@ -1525,7 +1641,7 @@ function Film({
             <h2 id="export-title">Save the evidence.</h2>
             <p>
               Rendered directly from the animation timeline. Your data and video
-              stay private unless you choose to publish them.
+              stay private unless you choose saving or sharing.
             </p>
             <label className="select-label">
               Resolution
@@ -1627,6 +1743,12 @@ function Film({
   );
 }
 export default function App() {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  if (location.pathname.replace(/\/$/, "") === `${base}/administration`)
+    return <Administration />;
+  return <WrappedApp />;
+}
+function WrappedApp() {
   const [page, setPage] = useState<"home" | "entry" | "film">("home"),
     [student, setStudent] = useState<Student>(structuredClone(emptyStudent)),
     [film, setFilm] = useState<Student | null>(null),
@@ -1634,7 +1756,8 @@ export default function App() {
       matchMedia("(prefers-reduced-motion: reduce)").matches,
     ),
     [demo, setDemo] = useState(false),
-    [readOnly, setReadOnly] = useState(false);
+    [readOnly, setReadOnly] = useState(false),
+    [saveForAdmin, setSaveForAdmin] = useState(false);
   useEffect(() => {
     document.documentElement.dataset.motion = reduced ? "reduced" : "full";
   }, [reduced]);
@@ -1683,6 +1806,8 @@ export default function App() {
     <Entry
       value={student}
       setValue={setStudent}
+      saveForAdmin={saveForAdmin}
+      onConsentChange={setSaveForAdmin}
       onClose={() => setPage("home")}
       onStart={(s) => start(s)}
     />
@@ -1704,6 +1829,8 @@ export default function App() {
       setReduced={setReduced}
       demo={demo}
       readOnly={readOnly}
+      recordConsent={saveForAdmin}
+      onConsentChange={setSaveForAdmin}
     />
   );
 }

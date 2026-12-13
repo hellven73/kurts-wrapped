@@ -7,7 +7,7 @@ import {
   achievements,
   type Student,
 } from "./data";
-import { TOTAL_TESTS, YEAR } from "./config";
+import { TOTAL_TESTS, YEAR, API_URL } from "./config";
 export type Visibility = {
   name: boolean;
   passed: boolean;
@@ -37,7 +37,7 @@ export type Published = {
   year: number;
   total: number;
 };
-const endpoint = import.meta.env.VITE_WRAPPED_API_URL as string | undefined;
+const endpoint = import.meta.env.VITE_WRAPPED_API_URL || API_URL;
 export const socialAvailable = !!endpoint;
 export function publicResult(s: Student, v: Visibility): Omit<Published, "id"> {
   return {

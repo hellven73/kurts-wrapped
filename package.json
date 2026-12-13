@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "npm run prepare:backend && tsc -b && vite build",
+    "build": "npm run prepare:backend && tsc -b && vite build && node scripts/admin-page.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "npm run prepare:backend && node --import tsx --test tests/data.test.ts tests/backend.test.ts tests/worker.test.ts",
     "test:browser": "playwright test",

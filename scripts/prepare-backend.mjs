@@ -2,7 +2,10 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 const edition = JSON.parse(
   await readFile(new URL("../wrapped.config.json", import.meta.url), "utf8"),
 );
-const root = new URL("../supabase/functions/wrapped/shared/", import.meta.url);
+const root = new URL(
+  "../supabase/functions/kurts-wrapped/shared/",
+  import.meta.url,
+);
 await mkdir(root, { recursive: true });
 for (const name of ["data", "music", "config"]) {
   let source = await readFile(

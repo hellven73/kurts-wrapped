@@ -1,3 +1,4 @@
+import { recordAction } from "./admin.ts";
 import { Buffer } from "node:buffer";
 import { createClient } from "npm:@supabase/supabase-js@2.89.0";
 import { PNG } from "npm:pngjs@7.0.0";
@@ -15,7 +16,8 @@ const db = createClient(base, secret, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const site =
-  Deno.env.get("SITE_URL") ?? "https://hellven73.github.io/kurts-wrapped/";
+  Deno.env.get("KURTS_WRAPPED_SITE_URL") ??
+  "https://hellven73.github.io/kurts-wrapped/";
 const origins = new Set([
   new URL(site).origin,
   "http://localhost:5173",
@@ -77,6 +79,14 @@ Deno.serve(async (req) => {
     const raw = await req.text();
     if (raw.length > 1500000) return json({ error: "Request too large." }, 413);
     const b = JSON.parse(raw);
+    const connection =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const ipKey = await hash(
+      `${secret}:${new Date().toISOString().slice(0, 10)}:${connection}`,
+    );
+    const recordResult = await recordAction(b, db, hash, ipKey, json);
+    if (recordResult) return recordResult;
+
     if (!/^[a-f\d]{64}$/i.test(b.owner ?? ""))
       return json({ error: "A valid removal key is required." }, 401);
     const ownerHash = await hash(b.owner);
@@ -179,7 +189,7 @@ Deno.serve(async (req) => {
       { onConflict: "owner_hash,edition" },
     );
     if (error) throw error;
-    const shareOrigin = Deno.env.get("PUBLIC_SHARE_ORIGIN");
+    const shareOrigin = Deno.env.get("KURTS_WRAPPED_SHARE_ORIGIN");
     return json({
       id,
       url: shareOrigin

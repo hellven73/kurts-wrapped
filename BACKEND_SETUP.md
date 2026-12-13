@@ -1,59 +1,48 @@
-# Optional shared results setup
+# Connected backend
 
-The deployed app works without a backend: local films, secret endings, soundtrack selection, and PNG cards are available. Publishing is disabled until this setup is complete. There is no leaderboard.
-
-## Separate Supabase project
-
-1. Create a **Free** Supabase project in your own organization. The existing Pixel projects are not modified.
-2. Run `npm ci` and `npm run prepare:backend` in this repository. The central `wrapped.config.json` generates the database constraints and the Edge Function’s shared rules. Do not edit generated copies.
-3. Open the new project’s SQL Editor and execute **supabase/schema.sql**. This creates only `wrapped_results`, `wrapped_rate_limits` and `wrapped_take_slot`. Both tables have RLS enabled and no grants to `anon` or `authenticated`. The only RPC grant is to `service_role`.
-4. Authenticate the free Supabase CLI with `npx supabase login`, then deploy from the repository root:
-
-```sh
-npx supabase functions deploy wrapped --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
-```
-
-The function intentionally serves public reads. Writes authorize a 256-bit removal capability, hashed before storage. There are no sign-ins. Platform JWT verification is disabled because the function implements its own capability-based authorization. The auto-provided `SUPABASE_SERVICE_ROLE_KEY` remains inside the Edge Function; never put it in a Vite variable or GitHub repository variable.
-
-5. Set the site URL:
-
-```sh
-npx supabase secrets set --remote=YOUR_PROJECT_REF SITE_URL=https://hellven73.github.io/kurts-wrapped/
-```
-
-6. In **GitHub → hellven73/kurts-wrapped → Settings → Secrets and variables → Actions → Variables**, add this repository variable:
+Kurt's Wrapped now uses isolated `wrapped_` tables in the existing **pixelflow** Supabase project. Private saving, shared result links and admin access use:
 
 ```text
-VITE_WRAPPED_API_URL=https://YOUR_PROJECT_REF.supabase.co/functions/v1/wrapped
+https://lgnlijjtpwkqoavkddhb.supabase.co/functions/v1/kurts-wrapped
 ```
 
-7. Rerun **Actions → Build and deploy**. For local development use the same value in `.env.local`, which is gitignored. No frontend API key is needed.
-8. Publish one result, open its link in a second browser, then revoke it on the original device. Confirm the second browser now reports it unavailable. Save the private removal key first if you want to manage a result from another device. The studio can restore that file.
+The URL is public and contains no credentials. It is configured in `wrapped.config.json`; `VITE_WRAPPED_API_URL` can override it for development or a future project. No service-role key belongs in frontend code.
 
-The database retains only the owner hash, score, edition, fields explicitly selected for publication and a sanitized preview PNG. Optional answers that were not selected for publication are not transmitted. Detentions are sent transiently when publishing so the server can compute a consistent personality; they are not stored unless selected. A personality or achievement can imply a clean detention record; the studio explains this before publication.
+The central edition file also drives the frontend test count, shared backend rules and generated SQL constraints. Run `npm run prepare:backend` to refresh generated sources. The repository's SQL is bootstrap SQL, not a tool to silently mutate an existing edition's constraints.
 
-Publications are limited to six per connection per hour, with an atomic database counter. Connection identifiers are salted SHA-256 hashes, change daily, and expire after two days. One active result per removal capability per edition prevents duplicates on a device; updating replaces the old unguessable ID. This discourages spam, but does not claim to identify a person or defeat attackers using multiple connections. Never treat self-reported scores as verified academic records.
+Private administration is documented in [ADMINISTRATION.md](ADMINISTRATION.md). Private records require explicit student consent and are not exposed through the public shared-result endpoint. Existing PixelFlow tables and functions remain separate.
 
-Do not enable anonymous writes or add public table policies. The Edge Function is the only data access path. Its runtime input validation and SQL constraints both enforce the configured total.
+## Redeploy the function
+
+From the repository root, after authenticating the free Supabase CLI:
+
+```sh
+npm run prepare:backend
+npx supabase functions deploy kurts-wrapped --remote=lgnlijjtpwkqoavkddhb --use-api --no-verify-jwt
+```
+
+JWT verification is intentionally disabled because this function serves public result reads and performs its own capability/session authorization for every write and admin request. The service-role credential is supplied only by the Supabase Edge runtime. Never enable public table-write policies.
 
 ## Per-result social previews
 
-GitHub Pages serves static HTML, so its generic Open Graph cover cannot vary by result ID. Cross-device result links work without another service. For **individual** Open Graph titles and PNG previews, deploy the included free Cloudflare Worker:
+Shared result URLs already work across devices. GitHub Pages has a generic Open Graph cover, because its HTML is static. For individual result titles and preview images, deploy the included optional free Cloudflare Worker:
 
-1. In `preview-worker/wrangler.jsonc`, set `WRAPPED_API_URL` to the Edge Function URL above. Keep `SITE_URL` set to the GitHub Pages URL.
-2. From `preview-worker`, deploy with `npx wrangler deploy` and follow Cloudflare’s login flow. Use the Workers free plan; no paid features are used.
-3. Set its public URL as the backend secret:
+1. Set `WRAPPED_API_URL` in `preview-worker/wrangler.jsonc` to the function URL above.
+2. From `preview-worker`, run `npx wrangler deploy` and use the Workers free plan.
+3. Configure its public origin in the Edge Function:
 
 ```sh
-npx supabase secrets set --remote=YOUR_PROJECT_REF PUBLIC_SHARE_ORIGIN=https://kurts-wrapped-preview.YOUR_SUBDOMAIN.workers.dev
+npx supabase secrets set --remote=lgnlijjtpwkqoavkddhb KURTS_WRAPPED_SHARE_ORIGIN=https://kurts-wrapped-preview.YOUR_SUBDOMAIN.workers.dev
 ```
 
-Newly published links will use that origin. The Worker serves per-result Open Graph HTML, a 1200×630 PNG URL, and redirects visitors to the existing GitHub Pages player. It contains no database keys. Missing or revoked results return 404. Responses are not cached by our code; social services may retain previews they have already fetched, and a downloaded image cannot be recalled.
+New published URLs will use that origin. The Worker serves Open Graph HTML and directs visitors to the GitHub Pages player. PNG previews contain only selected public fields. Revoked links return 404. Social platforms may retain previews they have already fetched; downloaded images cannot be recalled.
 
-## Updating a future edition
+## Publication privacy
 
-Change `wrapped.config.json`, run `npm run prepare:backend`, inspect the generated constraints, and deploy to a separate edition database/schema or migrate existing data deliberately. Never blindly reapply a new total over a database containing older-edition results. The bootstrap SQL uses `create table if not exists` and does not mutate constraints on an existing table.
+Publishing sends counts for backend validation and deterministic personality assignment. Only selected fields appear publicly. Private optional text is not transmitted unless explicitly selected as an achievement. Detentions are not retained in public results unless selected. Some personalities or achievements imply a clean record; the studio explains this. Private administrator records are a separate opt-in flow.
 
-## Verification completed locally
+The owner removal capability stays on the student's device. Public result updates replace the previous unguessable ID, and the owner can revoke the link. One active result per removal capability per edition prevents accidental duplicates. Connection hashes and atomic database counters rate-limit publications. There is no claim that anonymous self-reported results are officially verified.
 
-`npm test` checks every feasible score/attempt combination and runs the schema in a real embedded PostgreSQL runtime, including invalid scores, duplicate owner keys, anonymous access rejection, RLS flags and rate limits. Browser checks cover privacy projections, all PNG dimensions, the 19→20 reveal, both card designs and music switching. A simulated API verifies the read-only link flow in a fresh browser context and revocation; the Edge Function also passes Deno type checking. The hosted publishing API, cross-device revocation and Worker previews still need the real configuration above; they have not been claimed as live-tested.
+## Future editions
+
+Change the edition configuration, regenerate the shared rules, and migrate deliberately or use separate edition tables. Do not blindly reapply bootstrap SQL over existing student data. Review `ADMINISTRATION.md` before changing record retention or permissions.

@@ -1,3 +1,4 @@
+import type { RecordChoices } from "./records";
 import { useEffect, useState } from "react";
 import { type Student, achievements } from "./data";
 import { TOTAL_TESTS, PERFECT } from "./config";
@@ -21,9 +22,11 @@ import { download } from "./export";
 export function SocialPanel({
   student,
   glitchUnlocked = false,
+  onChoices,
 }: {
   student: Student;
   glitchUnlocked?: boolean;
+  onChoices?: (choices: RecordChoices) => void;
 }) {
   const [visibility, setVisibility] = useState(defaultVisibility),
     [format, setFormat] = useState<CardFormat>("square"),
@@ -51,6 +54,13 @@ export function SocialPanel({
       if (url) URL.revokeObjectURL(url);
     };
   }, [student, visibility, format, design]);
+  useEffect(() => {
+    onChoices?.({
+      shareFormat: format,
+      shareDesign: design,
+      shareVisibility: visibility,
+    });
+  }, [format, design, visibility, onChoices]);
   const task = async (fn: () => Promise<void>) => {
     setBusy(true);
     setMessage("");

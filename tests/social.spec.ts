@@ -100,7 +100,7 @@ test("share studio respects opt-outs and has no leaderboard", async ({
   await page.getByText("Publish a result link", { exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Publish selected result" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
 });
 test("branded social cover has no invented result", async ({ page }) => {
   await page.goto("./");

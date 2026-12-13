@@ -71,7 +71,45 @@ test("SQL enforces the edition, score limits, uniqueness, RLS and publication th
     11,
     { total: TOTAL_TESTS, year: YEAR, rate: 55.00000000000001 },
   ]);
+  const student = {
+    name: "Private test",
+    passed: 11,
+    attempted: 20,
+    detentions: 2,
+  };
+  const saved = await db.query<{ id: string }>(
+    "select wrapped_save_response($1,$2,$3,$4) as id",
+    ["record-owner", YEAR, student, { music: "phonk" }],
+  );
+  const updated = await db.query<{ id: string }>(
+    "select wrapped_save_response($1,$2,$3,$4) as id",
+    [
+      "record-owner",
+      YEAR,
+      { ...student, name: "Updated name" },
+      { music: "chill" },
+    ],
+  );
+  assert.equal(saved.rows[0].id, updated.rows[0].id);
+  await assert.rejects(() =>
+    db.query("select wrapped_save_response($1,$2,$3,$4)", [
+      "bad-score",
+      YEAR,
+      { ...student, passed: 21 },
+      {},
+    ]),
+  );
   await db.exec("set role anon");
+  for (const name of [
+    "wrapped_responses",
+    "wrapped_admin_credentials",
+    "wrapped_admin_sessions",
+  ])
+    await assert.rejects(() => db.query(`select * from ${name}`));
+  await assert.rejects(() => db.query("select wrapped_gate('forbidden',60,1)"));
+  await assert.rejects(() =>
+    db.query("select wrapped_save_response('forbidden',2026,'{}','{}')"),
+  );
   await assert.rejects(() => db.query("select * from wrapped_results"));
   await assert.rejects(() => db.query("select wrapped_take_slot('x')"));
   await db.exec("reset role");

@@ -2,7 +2,7 @@
 
 20 tests. 52 weeks. Questionable sanity.
 
-Unofficial, student-made entertainment, unaffiliated with Kurt’s Mathematics Centre. Films and cards run locally. Optional published results require the separately configured backend described in [BACKEND_SETUP.md](BACKEND_SETUP.md); nothing is uploaded before explicit publication. No leaderboard is included.
+Unofficial, student-made entertainment, unaffiliated with Kurt’s Mathematics Centre. Films and cards run locally. Students can explicitly choose private saving for the site owner or publish selected results. Private records and shared links use isolated tables in pixelflow. See [ADMINISTRATION.md](ADMINISTRATION.md) and [BACKEND_SETUP.md](BACKEND_SETUP.md). No leaderboard is included.
 
 ## Run
 
@@ -77,4 +77,4 @@ Choose Trailer, Phonk or Chill in the entry form or switch tracks in the player.
 
 ## Social cards
 
-The share studio exports 1080×1080, 1080×1920 and 1200×630 PNGs in two designs, with personality-specific compositions. Detentions are excluded by default. The website has generic Open Graph metadata and a branded PNG cover. Per-result previews require the optional Worker in the setup guide.
+The share studio exports 1080×1080, 1080×1920 and 1200×630 PNGs in two designs, with personality-specific compositions. Detentions are excluded by default. The website has generic Open Graph metadata and a branded PNG cover. Per-result previews require the optional Worker in the setup guide. Private administrator records are never included in public result responses.
