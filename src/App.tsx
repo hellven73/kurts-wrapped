@@ -144,22 +144,23 @@ function HeroArt({ reduced }: { reduced: boolean }) {
     >
       <div className="art-grid" />
       <div className="art-top">
-        <span>THE YEAR, RE-CALCULATED.</span>
+        <span>WRAPPED / 2026</span>
         <ArrowUpRight size={24} />
       </div>
-      <span className="year-outline">2026</span>
+      <span className="year-outline">26</span>
       <canvas ref={ref} width="720" height="800" />
-      <span className="orbit-label label-a">x² + memories</span>
-      <span className="orbit-label label-b">SANITY ≈ 0</span>
-      <div className="art-stamp">
-        <span>YOUR YEAR.</span>
-        <strong>UNFILTERED.</strong>
-        <span>↗ MADE TO BE REPLAYED</span>
+      <div className="poster-caption">
+        <span>KURT’S MATHEMATICS CENTRE</span>
+        <strong>
+          A year in
+          <br />
+          your numbers.
+        </strong>
       </div>
       <div className="art-bottom">
         <span>20 TESTS</span>
-        <span>∞ PLOT TWISTS</span>
-        <span>01—08</span>
+        <span>52 WEEKS</span>
+        <span>YOUR STORY</span>
       </div>
     </div>
   );
@@ -180,7 +181,7 @@ function Home({
       <header>
         <Brand />
         <div className="nav-right">
-          <span className="edition">YOUR 2026 TEST RECAP</span>
+          <span className="edition">UNOFFICIAL STUDENT PROJECT</span>
           <button className="text-button" onClick={onCreate}>
             Make yours <IconArrow />
           </button>
@@ -189,34 +190,19 @@ function Home({
       <main>
         <section className="hero">
           <div className="hero-copy">
-            <div className="eyebrow">
-              <span className="live-dot" /> 2026. YOU HAD TO BE THERE.
-            </div>
+            <div className="eyebrow">KURT’S WRAPPED — THE 2026 EDITION</div>
             <h1>
-              YOU DID
+              YOUR YEAR.
               <br />
-              THE{" "}
-              <span className="math-word">
-                MATHS.
-                <svg viewBox="0 0 500 30" aria-hidden="true">
-                  <path d="M4 24Q220 0 495 13" />
-                </svg>
-              </span>
+              BY THE
               <br />
-              <span className="muted-title">
-                YOU MADE
-                <br />
-                IT THROUGH.
-              </span>
+              <span className="math-word">NUMBERS.</span>
             </h1>
             <p className="hero-tag">20 tests. 52 weeks. Questionable sanity.</p>
             <p className="hero-description">
-              The passes. The plot twists. The detentions.
+              Your tests, detentions and everything in between.
               <br />
-              You survived Kurt’s. Now roll the footage.
-            </p>
-            <p className="handwritten hero-handnote">
-              for the bits you’ll still talk about next year ↗
+              Turn your year at Kurt’s into a film of your own.
             </p>
             <div className="hero-actions">
               <button className="primary" onClick={onCreate}>
@@ -238,32 +224,29 @@ function Home({
             AN UNOFFICIAL ORIGINAL
           </div>
         </section>
-        <div className="ticker" aria-hidden="true">
-          <span>THE MATHS WAS PERSONAL</span>
-          <b>✳</b>
-          <span>SO IS YOUR WRAPPED</span>
-          <b>✳</b>
-          <span>20 TESTS. INFINITE LORE.</span>
-          <b>✳</b>
-          <span>THE MATHS WAS PERSONAL</span>
-          <b>✳</b>
+        <div className="year-index">
+          <span>
+            <b>20</b> tests
+          </span>
+          <span>
+            <b>52</b> weeks
+          </span>
+          <span>One year. Your version.</span>
         </div>
         <section className="how">
           <div>
-            <span className="eyebrow">
-              FOR EVERY “BRO, WHAT WAS THAT TEST?”
-            </span>
+            <span className="eyebrow">HOW IT WORKS</span>
             <h2>
-              Your stats.
+              A year worth
               <br />
-              <em>The absolute scenes.</em>
+              <em>replaying.</em>
             </h2>
           </div>
           <div className="how-list">
             <article>
               <span>01</span>
               <div>
-                <h3>Put the stats in.</h3>
+                <h3>Start with your numbers.</h3>
                 <p>
                   Passes and detentions. Add a few memories if you’re feeling
                   it.
@@ -273,14 +256,14 @@ function Home({
             <article>
               <span>02</span>
               <div>
-                <h3>Roll the trailer.</h3>
-                <p>Whip zooms, bass hits and the detention reveal.</p>
+                <h3>Make it yours.</h3>
+                <p>Choose a soundtrack. Add the moments you remember.</p>
               </div>
             </article>
             <article>
               <span>03</span>
               <div>
-                <h3>Send it to the gc.</h3>
+                <h3>Keep a copy.</h3>
                 <p>
                   Save your video and share card. Your data never leaves your
                   device.
@@ -290,9 +273,9 @@ function Home({
           </div>
         </section>
         <section className="closing">
-          <span>NO, WE’RE NOT CHECKING YOUR WORKING.</span>
+          <span>TWENTY TESTS LATER.</span>
           <button onClick={onCreate}>
-            Alright. Let’s see your year. <ArrowUpRight />
+            Let’s see your year. <ArrowUpRight />
           </button>
         </section>
       </main>
@@ -443,11 +426,11 @@ function Entry({
       <main className="entry-page">
         <aside className="entry-aside">
           <div className="eyebrow">YOUR 2026, IN NUMBERS.</div>
-          <h1>{step ? "ADD THE\nLORE." : "YOUR YEAR.\nYOUR WAY."}</h1>
+          <h1>{step ? "THE LITTLE\nTHINGS." : "FIRST, YOUR\nNUMBERS."}</h1>
           <p>
             {step
-              ? "That one topic. That one test. That one thing nobody’s letting go."
-              : "Be real. We can’t fix the mark, but we can make the edit go hard."}
+              ? "Add a favourite teacher, a memorable moment or a message to yourself."
+              : "Start with your test results and detentions. The personal details come next."}
           </p>
           <p className="handwritten entry-handnote">
             {value.name.trim()
@@ -498,7 +481,7 @@ function Entry({
                     onChange={(e) => set("name", e.target.value)}
                     placeholder="Name or nickname"
                   />
-                  <small>The name in lights. Keep it you.</small>
+                  <small>This is how your name will appear in the film.</small>
                 </label>
                 <div className="number-grid">
                   <NumberField
@@ -564,7 +547,7 @@ function Entry({
                   </div>
                 </div>
                 <button className="primary wide" type="submit">
-                  Next: add your lore <ArrowRight size={19} />
+                  Next: personal details <ArrowRight size={19} />
                 </button>
                 <p className="form-footnote">
                   Next step is optional. You can skip straight to your film.
@@ -1158,12 +1141,12 @@ function Film({
           <h1>
             THE YEAR.
             <br />
-            THE LORE.
+            THE NUMBERS.
             <br />
             <span>THE FILM.</span>
           </h1>
           <p>
-            {student.name}, {duration} seconds of maths lore. Roll it.
+            {student.name}, {duration} seconds. Your year, ready to replay.
           </p>
           <div className="scene-list">
             {scenes.map((s, i) => (
@@ -1355,14 +1338,10 @@ function Film({
             <span>ORIGINAL SOUNDTRACK</span>
           </div>
           <h2>
-            This belongs <br />
-            in the gc.
+            Keep your <br />
+            year.
           </h2>
-          <p>
-            Save the edit. <br />
-            Keep the memories. <br />
-            Let the gc investigate.
-          </p>
+          <p>Download your film or save a test summary.</p>
           <button
             className="primary wide"
             disabled={!ready || musicBusy}
@@ -1386,7 +1365,7 @@ function Film({
             disabled={!ready || musicBusy}
             onClick={() => void share()}
           >
-            <Share2 size={17} /> Share the lore
+            <Share2 size={17} /> Share your Wrapped
           </button>
           <MusicPicker
             value={music}
@@ -1463,7 +1442,7 @@ function Film({
             >
               <X size={20} />
             </button>
-            <span className="eyebrow">THE GC NEEDS TO SEE THIS.</span>
+            <span className="eyebrow">SAVE YOUR WRAPPED</span>
             <h2 id="export-title">Save the evidence.</h2>
             <p>
               Rendered directly from the animation timeline. Your data and video

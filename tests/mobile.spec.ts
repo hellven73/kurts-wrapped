@@ -7,7 +7,7 @@ test("phone player fits the viewport, scene jumping and parody opt-out work", as
   await page.getByRole("button", { name: "Make my Wrapped" }).click();
   await page.getByPlaceholder("Name or nickname").fill("Phone test");
   await expect(page.getByLabel(/Kurt rage mode/)).toBeChecked();
-  await page.getByRole("button", { name: "Next: add your lore" }).click();
+  await page.getByRole("button", { name: "Next: personal details" }).click();
   await page.getByRole("button", { name: "Skip the extras" }).click();
   await expect(
     page.getByRole("button", { name: "Save film", exact: true }),
@@ -47,7 +47,7 @@ test("phone player fits the viewport, scene jumping and parody opt-out work", as
   await page.getByRole("button", { name: "Close export" }).click();
   await page.getByRole("button", { name: "Edit my numbers" }).click();
   await page.getByLabel(/Kurt rage mode/).uncheck();
-  await page.getByRole("button", { name: "Next: add your lore" }).click();
+  await page.getByRole("button", { name: "Next: personal details" }).click();
   await page.getByRole("button", { name: "Skip the extras" }).click();
   await expect(
     page.getByRole("button", { name: "Save film", exact: true }),
@@ -67,7 +67,7 @@ test("small phone keeps touch controls and a readable form within the screen", a
   await expect(
     page.getByRole("spinbutton", { name: "Tests passed", exact: true }),
   ).toHaveAttribute("max", "20");
-  await page.getByRole("button", { name: "Next: add your lore" }).click();
+  await page.getByRole("button", { name: "Next: personal details" }).click();
   await page.getByRole("button", { name: "Skip the extras" }).click();
   await expect(
     page.getByRole("button", { name: "Save film", exact: true }),

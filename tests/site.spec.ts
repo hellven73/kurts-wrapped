@@ -18,13 +18,13 @@ test("form validation, deterministic seek, settings, PNG and real video export",
     ),
   ).toBe(true);
   await page.getByRole("button", { name: "Make my Wrapped" }).click();
-  await page.getByRole("button", { name: "Next: add your lore" }).click();
+  await page.getByRole("button", { name: "Next: personal details" }).click();
   await expect(page.getByRole("alert")).toContainText("Enter a name");
   await page.getByPlaceholder("Name or nickname").fill("William");
   await page
     .getByRole("spinbutton", { name: "Tests passed", exact: true })
     .fill("20");
-  await page.getByRole("button", { name: "Next: add your lore" }).click();
+  await page.getByRole("button", { name: "Next: personal details" }).click();
   await page.getByRole("button", { name: "Skip the extras" }).click();
   await expect(page.getByRole("button", { name: "Export film" })).toBeEnabled({
     timeout: 30000,

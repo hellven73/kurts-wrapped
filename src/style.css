@@ -2486,3 +2486,316 @@ html[data-motion="reduced"] .hero-art {
   line-height: 1.5 !important;
   margin: 10px 0 22px !important;
 }
+
+:root {
+  --grey: #a5a29d;
+  background: #111112;
+  color: #f3f1ea;
+}
+header {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 40px;
+  height: 92px;
+}
+.hero {
+  max-width: 1440px;
+  padding: 72px 40px 64px;
+  gap: 7%;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+}
+.hero .eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.3px;
+  color: #aaa59d;
+}
+.hero h1 {
+  font-size: clamp(88px, 9vw, 140px);
+  line-height: 0.91;
+  margin: 32px 0 30px;
+  letter-spacing: -0.015em;
+}
+.hero-description {
+  font-size: 15px;
+  line-height: 1.8;
+  max-width: 380px;
+  color: #aaa59f;
+}
+.hero-tag {
+  font-size: 15px;
+  margin: 0 0 16px;
+  color: #e0ddd5;
+}
+.hero-actions {
+  margin-top: 32px;
+  gap: 12px;
+}
+.primary,
+.outline {
+  border-radius: 0;
+  min-height: 50px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.primary:hover {
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+.privacy-line {
+  margin-top: 20px;
+  color: #8c8984;
+}
+.hero-art,
+.hero-art:hover {
+  aspect-ratio: 0.82;
+  transform: none;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  background: #271535;
+}
+.hero-art:after {
+  display: none;
+}
+.hero-art canvas {
+  opacity: 0.82;
+}
+.hero-art .art-top,
+.hero-art .art-bottom {
+  left: 26px;
+  right: 26px;
+  font-size: 9px;
+  letter-spacing: 0.8px;
+}
+.hero-art .year-outline {
+  font-size: clamp(190px, 29vw, 430px);
+  top: 9%;
+  left: 5%;
+  line-height: 0.8;
+  -webkit-text-stroke: 1px #e9d7ff75;
+  letter-spacing: -0.025em;
+}
+.poster-caption {
+  position: absolute;
+  left: 26px;
+  bottom: 80px;
+  z-index: 2;
+}
+.poster-caption > span {
+  font-size: 8px;
+  letter-spacing: 1.4px;
+  color: #c0a7d7;
+}
+.poster-caption strong {
+  display: block;
+  font-family: "Space Grotesk Variable";
+  font-size: clamp(27px, 3.2vw, 46px);
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -2px;
+  margin-top: 15px;
+}
+.hero-serial {
+  display: none;
+}
+.year-index {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 22px 0;
+  border-top: 1px solid #ffffff25;
+  border-bottom: 1px solid #ffffff25;
+  display: flex;
+  align-items: center;
+  gap: 64px;
+  color: #99958d;
+  font-size: 12px;
+}
+.year-index b {
+  color: #e8e4da;
+  font-size: 17px;
+  margin-right: 9px;
+  font-weight: 500;
+}
+.year-index > span:last-child {
+  margin-left: auto;
+}
+.how {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 80px 40px;
+  gap: 8%;
+}
+.how h2 em {
+  font-style: normal;
+  color: #b8b4ab;
+}
+.how-list article {
+  background: transparent;
+  border-radius: 0;
+}
+.how-list p {
+  color: #9d9890;
+  line-height: 1.75;
+}
+.closing {
+  background: transparent;
+  border-top: 1px solid #ffffff20;
+  border-bottom: 1px solid #ffffff20;
+}
+.closing > span {
+  color: #8f8980;
+}
+.closing button {
+  color: #f3f1ea;
+}
+.entry-note {
+  background: transparent;
+  border: 0;
+  border-left: 1px solid #ffffff32;
+  border-radius: 0;
+  padding-left: 20px;
+}
+.step-circle {
+  border-radius: 0;
+}
+.number-field input,
+.form-main input,
+.form-main textarea {
+  border-radius: 2px;
+}
+.entry-handnote {
+  color: #b6a69a;
+}
+.film-side h1 {
+  font-size: 64px;
+  line-height: 0.95;
+}
+.film-side > p {
+  line-height: 1.8;
+}
+.film-summary h2 {
+  font-family: "Space Grotesk Variable";
+  letter-spacing: -1px;
+}
+.quality-controls {
+  border-radius: 0;
+  background: transparent;
+}
+@media (min-width: 1600px) {
+  .hero h1 {
+    font-size: 148px;
+  }
+}
+@media (max-width: 1000px) {
+  header {
+    padding-inline: 28px;
+  }
+  .hero {
+    padding: 48px 28px;
+    gap: 5%;
+  }
+  .hero h1 {
+    font-size: clamp(76px, 10vw, 110px);
+  }
+  .year-index {
+    margin-inline: 28px;
+  }
+  .how {
+    padding: 64px 28px;
+  }
+  .hero-description {
+    font-size: 14px;
+  }
+}
+@media (max-width: 650px) {
+  header {
+    height: 78px;
+    padding-inline: 20px;
+    margin: 0;
+  }
+  .hero {
+    padding: 38px 20px 30px;
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .hero h1 {
+    font-size: clamp(84px, 18vw, 118px);
+    margin: 24px 0;
+  }
+  .hero .eyebrow {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .hero-tag {
+    font-size: 14px;
+  }
+  .hero-description {
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  .hero-actions {
+    margin-top: 25px;
+  }
+  .hero-art {
+    width: 100%;
+    aspect-ratio: 1.05;
+    max-height: none;
+  }
+  .hero-art .year-outline {
+    font-size: 62vw;
+    top: 12%;
+    left: 5%;
+  }
+  .poster-caption {
+    bottom: 65px;
+    left: 22px;
+  }
+  .poster-caption strong {
+    font-size: 33px;
+    letter-spacing: -1.3px;
+  }
+  .poster-caption > span {
+    font-size: 7px;
+  }
+  .hero-art .art-top {
+    top: 22px;
+  }
+  .hero-art .art-bottom {
+    bottom: 20px;
+    left: 22px;
+    right: 22px;
+    padding-top: 13px;
+    font-size: 8px;
+  }
+  .year-index {
+    margin-inline: 20px;
+    gap: 24px;
+    font-size: 10px;
+    padding: 18px 0;
+  }
+  .year-index b {
+    font-size: 15px;
+    margin-right: 4px;
+  }
+  .year-index > span:last-child {
+    max-width: 100px;
+    text-align: right;
+    line-height: 1.5;
+  }
+  .how {
+    padding: 52px 20px;
+  }
+  .how h2 {
+    font-size: 43px;
+  }
+  .closing {
+    padding-inline: 20px;
+  }
+  .closing button {
+    font-size: 25px;
+  }
+  .film-side h1 {
+    font-size: 56px;
+  }
+}
